@@ -2,6 +2,7 @@
 <html lang="pt-br">
  
 <head>
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
  
@@ -14,26 +15,18 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/rede.png') }}">
  
-    <!-- Usa o mesmo tema (claro/escuro) escolhido no resto do sistema -->
-    <script>
-        try {
-            document.documentElement.setAttribute(
-                "data-tema",
-                localStorage.getItem("studymetrics-tema") || "claro"
-            );
-        } catch (erro) {}
-    </script>
- 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/revisao_questoes.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
 </head>
  
 <body>
+    <a class="pular-conteudo" href="#conteudo-principal">Pular para o conte?do</a>
  
     <div class="rv-pagina">
  
         <!-- ================= TOPO ================= -->
         <div class="rv-topo">
+            <button type="button" class="tema-botao tema-botao-avulso" data-alternar-tema aria-pressed="false" aria-label="Ativar modo escuro"><i class="bi bi-moon-stars" aria-hidden="true"></i><span data-tema-rotulo>Modo escuro</span></button>
  
             <a href="revisao.html" class="rv-btn rv-btn-ghost">
                 <i class="bi bi-arrow-left"></i>
@@ -41,8 +34,7 @@
             </a>
  
             <span class="rv-marca">
-                <i class="bi bi-graph-up-arrow"></i>
-                <span><strong>Study</strong>Metrics</span>
+                <img class="marca-studymetrics marca-revisao" src="{{ url_for('static', filename='img/Logo StudyMetrics minimalista com livro e métricas.png') }}" alt="StudyMetrics">
             </span>
  
         </div>
@@ -60,7 +52,7 @@
         </header>
  
  
-        <main>
+        <main id="conteudo-principal">
  
             <!-- ================= QUESTÃO ================= -->
             <section id="rv_questao_area" class="rv-card oculto">
@@ -89,6 +81,7 @@
                 </span>
  
                 <p id="rv_enunciado" class="rv-enunciado"></p>
+                  <div id="rv_alternativas"></div>
  
                 <div class="rv-campo">
                     <label for="rv_sua_resposta">Sua resposta (opcional)</label>

@@ -10,6 +10,7 @@ const botoesFiltro = document.querySelectorAll(".filtros-erros .filtro");
 
 // Nome e ícone de cada motivo (os mesmos valores do formulário)
 const MOTIVOS = {
+    banco_questoes: { nome: "Banco de Questões", icone: "bi-journal-text" },
     nao_sabia:     { nome: "Não sabia",       icone: "bi-question-circle" },
     esqueci:       { nome: "Esqueci",         icone: "bi-clock-history" },
     interpretacao: { nome: "Interpretação",   icone: "bi-book-half" },
@@ -109,7 +110,15 @@ function desenharTabela() {
             <tr>
                 <td>${formatarData(e.criado_em)}</td>
                 <td>${escapar(e.materia)}</td>
-                <td>${escapar(e.assunto)}</td>
+                <td>${escapar(e.assunto)}
+                    <details><summary>Ver questão</summary>
+                        <p>${escapar(e.questao)}</p>
+                        ${e.alternativas ? Object.entries(JSON.parse(e.alternativas)).map(([letra, texto]) => `<p>${escapar(letra)}) ${escapar(texto)}</p>`).join('') : ''}
+                        <p>Gabarito: ${escapar(e.resposta_correta)}</p>
+                        ${e.resposta_marcada ? `<p>Resposta marcada: ${escapar(e.resposta_marcada)}</p>` : ''}
+                        <p>${escapar(e.observacao)}</p>
+                    </details>
+                </td>
                 <td>
                     <span class="badge-motivo">
                         <i class="bi ${motivo.icone}"></i>
@@ -207,7 +216,9 @@ form.addEventListener("submit", async function (evento) {
         materia: selectMateria.value,
         assunto: document.getElementById("assunto").value,
         motivo: motivoEscolhido ? motivoEscolhido.value : "",
-        resposta_correta: document.getElementById("resposta_correta").value,
+        resposta_correta: document.getElementById("tipo_questao").value === "ce"
+            ? document.getElementById("resposta_certo_errado").value
+            : document.getElementById("resposta_correta").value,
         observacao: document.getElementById("observacao_erro").value,
         para_revisar: document.getElementById("adicionar_revisao").checked
     };
@@ -248,8 +259,47 @@ carregarErros();
     const lista = $('lista_alternativas');
     const area = $('area_alternativas');
     const resposta = $('resposta_correta');
+    const respostaCE = $('resposta_certo_errado');
+    const blocoAlternativas = colar.closest('.campo');
+    const rotuloEnunciado = form.querySelector('label[for="questao"]');
 
     let atual = null; // { tipo, itens }
+
+    function limparAlternativas() {
+        atual = null;
+        lista.innerHTML = '';
+        area.hidden = true;
+    }
+
+    function atualizarTipo() {
+        const certoErrado = tipoSel.value === 'ce';
+        blocoAlternativas.hidden = certoErrado;
+        blocoAlternativas.style.display = certoErrado ? 'none' : '';
+        colar.disabled = certoErrado;
+        resposta.hidden = certoErrado;
+        resposta.disabled = certoErrado;
+        resposta.required = !certoErrado;
+        respostaCE.hidden = !certoErrado;
+        respostaCE.disabled = !certoErrado;
+        respostaCE.required = certoErrado;
+        rotuloEnunciado.lastChild.textContent = certoErrado
+            ? ' Afirmação para julgar' : ' Enunciado da questão';
+        enunciado.placeholder = certoErrado
+            ? 'Cole aqui a afirmação de Certo ou Errado...'
+            : 'Cole aqui o enunciado da questão...';
+    }
+
+    tipoSel.addEventListener('change', () => {
+        limparAlternativas();
+        resposta.value = '';
+        respostaCE.value = '';
+        atualizarTipo();
+    });
+    colar.addEventListener('input', () => {
+        if (atual) resposta.value = '';
+        limparAlternativas();
+    });
+    atualizarTipo();
 
     /* ---------- SEPARAR O TEXTO ---------- */
 
@@ -359,8 +409,7 @@ carregarErros();
 
     // Limpa os radios quando o formulário é limpo
     form.addEventListener('reset', () => {
-        atual = null;
-        lista.innerHTML = '';
-        area.hidden = true;
+        limparAlternativas();
+        requestAnimationFrame(atualizarTipo);
     });
 })();

@@ -571,7 +571,7 @@ def listar_erros():
                 resposta_correta,
                 observacao,
                 para_revisar,
-                criado_em
+                criado_em, banco_chave, tipo, alternativas, resposta_marcada, fonte
             FROM erros
             ORDER BY id DESC
         """).fetchall()
@@ -673,6 +673,44 @@ def data_local(texto):
     """Converte a data do banco (UTC) para a data local."""
     momento = datetime.strptime(texto, "%Y-%m-%d %H:%M:%S")
     return momento.replace(tzinfo=timezone.utc).astimezone().date()
+
+
+@app.route("/api/banco/caderno", methods=["POST"])
+def salvar_questao_banco():
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict):
+        return jsonify({"erro": "Dados invalidos."}), 400
+    campos = ("fonte", "materia", "questao", "resposta_correta")
+    if any(not isinstance(dados.get(c), str) or not dados[c].strip() for c in campos):
+        return jsonify({"erro": "Confira fonte, materia, enunciado e gabarito."}), 400
+    tipo = dados.get("tipo", "ce")
+    alternativas = dados.get("alternativas", {})
+    correta = dados["resposta_correta"].strip()
+    if tipo == "mc":
+        if (not isinstance(alternativas, dict) or not 2 <= len(alternativas) <= 5
+            or any(k not in "ABCDE" or len(k) != 1 or not isinstance(v, str) or not v.strip() for k, v in alternativas.items())
+            or correta not in alternativas):
+            return jsonify({"erro": "Alternativas ou gabarito invalidos."}), 400
+    elif tipo != "ce" or correta not in ("Certo", "Errado"):
+        return jsonify({"erro": "Tipo ou gabarito invalido."}), 400
+    chave = json.dumps([dados[c].strip() for c in ("fonte", "materia", "questao")], ensure_ascii=False, separators=(',', ':'))
+    conn = get_db()
+    try:
+        conn.execute("""INSERT INTO erros
+            (banco_chave, questao, materia, assunto, motivo, resposta_correta, observacao,
+             para_revisar, tipo, alternativas, resposta_marcada, fonte)
+            VALUES (?, ?, ?, ?, 'banco_questoes', ?, ?, 1, ?, ?, ?, ?)
+            ON CONFLICT(banco_chave) DO UPDATE SET
+                resposta_marcada = COALESCE(excluded.resposta_marcada, erros.resposta_marcada)""",
+            (chave, dados["questao"].strip(), dados["materia"].strip(),
+             str(dados.get("assunto") or dados["fonte"]).strip(), correta,
+             str(dados.get("observacao") or ""), tipo,
+             json.dumps(alternativas, ensure_ascii=False), dados.get("resposta_marcada"), dados["fonte"].strip()))
+        registro = conn.execute("SELECT id FROM erros WHERE banco_chave = ?", (chave,)).fetchone()
+        conn.commit()
+        return jsonify({"id": registro["id"], "chave": chave})
+    finally:
+        conn.close()
 
 
 @app.route("/api/revisoes/resumo", methods=["GET"])
@@ -848,7 +886,7 @@ def questoes_para_revisar():
     try:
         questoes = conn.execute(
             """SELECT e.id, e.materia, e.assunto, e.questao, e.motivo,
-                      e.resposta_correta, e.observacao"""
+                      e.resposta_correta, e.observacao, e.tipo, e.alternativas, e.resposta_marcada"""
             + SQL_PENDENTES
             + filtros
             + " ORDER BY RANDOM() LIMIT ?",

@@ -2,6 +2,7 @@
 <html lang="pt-br">
 
 <head>
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -17,11 +18,17 @@
 
     <!-- BOOTSTRAP ICONS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/rede.png') }}">
+
+
+    <!-- CSS LOGO DO NAVEGADOR -->
+    <link   rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/Logo StudyMetrics minimalista com livro e métricas.png  ') }}">
+
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/caderno.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
 </head>
+
+
 
 <body>
 
@@ -29,7 +36,7 @@
     {% include '_sidebar.html' %}
 
     <!-- ================= CONTEÚDO PRINCIPAL ================= -->
-    <main class="conteudo">
+    <main class="conteudo" id="conteudo-principal">
 
         <!-- CABEÇALHO -->
         <header class="cabecalho-pagina cabecalho-erros">
@@ -114,6 +121,34 @@
 
                 <form id="form_erro">
 
+
+
+                    <div class="campo">
+                        <label for="resposta_correta" id="rotulo_gabarito">Gabarito</label>
+
+                        <input
+                            type="text"
+                            id="resposta_correta"
+                            name="resposta_correta"
+                            placeholder="Ex: Alternativa C"
+                            required
+                        >
+
+                        <fieldset id="gabarito_ce" hidden disabled>
+                            <legend>Gabarito</legend>
+
+                            <label>
+                                <input type="checkbox" value="Certo">
+                                Certo
+                            </label>
+
+                            <label>
+                                <input type="checkbox" value="Errado">
+                                Errado
+                            </label>
+                        </fieldset>
+                    </div>                    
+
                     <!-- ENUNCIADO -->
                     <div class="campo">
                         <label for="questao">
@@ -145,16 +180,6 @@
                         ></textarea>
 
                         <div class="linha-separar">
-                            <div class="campo">
-                                <label for="tipo_questao">Tipo</label>
-                                <select id="tipo_questao">
-                                    <option value="auto">Detectar sozinho</option>
-                                    <option value="mc">Múltipla escolha (A a E)</option>
-                                    <option value="vf">Verdadeiro ou Falso</option>
-                                    <option value="ce">Certo ou Errado</option>
-                                </select>
-                            </div>
-
                             <button type="button" id="btn_separar" class="btn-salvar-erro">
                                 <i class="bi bi-scissors"></i>
                                 Separar alternativas
@@ -316,6 +341,11 @@
                             placeholder="Ex: Alternativa C"
                             required
                         >
+                        <select id="resposta_certo_errado" aria-label="Resposta correta" hidden disabled>
+                            <option value="">Selecione a resposta correta</option>
+                            <option value="Certo">Certo</option>
+                            <option value="Errado">Errado</option>
+                        </select>
 
                     </div>
 
@@ -456,8 +486,11 @@
     </main>
 
     <!-- ================= JAVASCRIPT ================= -->
-    <script src="static/js/alternativas.js"></script>
     <script src="static/js/caderno_de_erro.js"></script>
+
+
+
+
 
 </body>
 </html>

@@ -91,6 +91,22 @@ async function carregarMaterias() {
     }
 }
 
+// O resumo usa sessões reais: não há aproveitamento antes de registrar questões.
+async function carregarDesempenho() {
+    try {
+        const resposta = await fetch("/api/dashboard");
+        if (!resposta.ok) throw new Error("Falha ao carregar desempenho");
+        const dados = await resposta.json();
+        const desempenho = dados.desempenho_materias.filter(item => item.aproveitamento !== null);
+        const pior = desempenho.reduce((atual, item) => !atual || item.aproveitamento < atual.aproveitamento ? item : atual, null);
+        document.getElementById("maiorDificuldade").textContent = pior ? pior.materia : "Sem dados";
+        document.getElementById("mediaDesempenho").textContent = dados.total_questoes ? `${dados.aproveitamento}%` : "Sem dados";
+    } catch (erro) {
+        console.error("Erro ao carregar desempenho:", erro);
+    }
+}
+carregarDesempenho();
+
 // Volta o formulário para o modo "cadastrar"
 function sairModoEdicao() {
     editandoId = null;

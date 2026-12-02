@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Perfil | StudyMetrics</title>
@@ -15,7 +16,7 @@
 </head>
 <body>
 {% include '_sidebar.html' %}
-<main class="conteudo perfil-pagina">
+<main class="conteudo perfil-pagina" id="conteudo-principal">
     <header class="perfil-topo"><div><span class="perfil-sobrelinha">SEU ESPAÇO</span><h1>Meu perfil</h1><p>Suas informações, seus objetivos e a sua jornada.</p></div></header>
     <section class="perfil-destaque" aria-label="Resumo do perfil">
         <div class="perfil-identidade"><div class="perfil-avatar" id="avatar-iniciais" aria-hidden="true"><i class="bi bi-person-fill"></i></div><div><span class="perfil-etiqueta">SUA JORNADA COMEÇA AQUI</span><h2 id="resumo-nome">Olá, estudante!</h2><p id="resumo-objetivo">Cada passo de hoje aproxima você do seu objetivo.</p></div></div>

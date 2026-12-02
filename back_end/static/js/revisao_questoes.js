@@ -94,6 +94,23 @@ function mostrarQuestao() {
     tagMateria.textContent = questao.materia;
     tagAssunto.textContent = questao.assunto;
     enunciado.textContent = questao.questao;
+    const alternativas = document.getElementById("rv_alternativas");
+    alternativas.replaceChildren();
+    let opcoes = [];
+    if (questao.tipo === "mc") {
+        try { opcoes = Object.entries(JSON.parse(questao.alternativas || "{}")); } catch {}
+    } else if (questao.tipo === "ce") {
+        opcoes = [["Certo", "Certo"], ["Errado", "Errado"]];
+    }
+    opcoes.forEach(([valor, texto]) => {
+        const label = document.createElement("label");
+        label.style.display = "block";
+        const radio = document.createElement("input");
+        radio.type = "radio"; radio.name = "rv_opcao"; radio.value = valor;
+        radio.addEventListener("change", () => { inputResposta.value = valor; });
+        label.append(radio, document.createTextNode(questao.tipo === "mc" ? ` ${valor}) ${texto}` : ` ${texto}`));
+        alternativas.append(label);
+    });
  
     inputResposta.value = "";
     inputResposta.readOnly = false;
@@ -121,6 +138,7 @@ btnMostrar.addEventListener("click", function () {
     }
  
     inputResposta.readOnly = true;
+    document.querySelectorAll('#rv_alternativas input').forEach(input => { input.disabled = true; });
  
     btnMostrar.classList.add("oculto");
     gabarito.classList.remove("oculto");

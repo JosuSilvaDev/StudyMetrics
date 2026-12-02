@@ -2,6 +2,7 @@
 <html lang="pt-br">
 
 <head>
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
     <meta charset="UTF-8">
 
     <meta
@@ -60,7 +61,7 @@
          CONTEÚDO PRINCIPAL
     ====================================================== -->
 
-    <main class="conteudo">
+    <main class="conteudo" id="conteudo-principal">
 
         <!-- =================================================
              CABEÇALHO
@@ -167,8 +168,8 @@
 
                     <span>Maior dificuldade</span>
 
-                    <strong>
-                        Português
+                    <strong id="maiorDificuldade">
+                        Sem dados
                     </strong>
 
                 </div>
@@ -191,7 +192,7 @@
                     <span>Desempenho médio</span>
 
                     <strong id="mediaDesempenho">
-                        67%
+                        Sem dados
                     </strong>
 
                 </div>

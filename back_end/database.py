@@ -78,6 +78,16 @@ def init_db():
 
 
 
+    # Migração aditiva: mantém os registros e o histórico existentes.
+    colunas = {row["name"] for row in conn.execute("PRAGMA table_info(erros)")}
+    for nome, definicao in {
+        "banco_chave": "TEXT", "tipo": "TEXT", "alternativas": "TEXT",
+        "resposta_marcada": "TEXT", "fonte": "TEXT"
+    }.items():
+        if nome not in colunas:
+            conn.execute(f"ALTER TABLE erros ADD COLUMN {nome} {definicao}")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS erros_banco_chave ON erros(banco_chave)")
+
     conn.execute("""
             CREATE TABLE IF NOT EXISTS revisoes (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,

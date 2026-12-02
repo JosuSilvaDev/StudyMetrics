@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
+
 /* Identidade visual compartilhada. Os arquivos de cada página cuidam apenas
    do layout e dos componentes específicos daquela tela. */
 :root {
@@ -13,9 +15,16 @@
     --sm-raio: 20px;
 }
 
-body { -webkit-font-smoothing: antialiased; }
+body { font-family: "Geist", "Poppins", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.db-pagina, .rv-pagina { font-family: "Geist", "Poppins", system-ui, sans-serif; }
+.pular-conteudo { position: fixed; z-index: 2000; top: 8px; left: 8px; padding: 12px 16px; border-radius: 8px; background: #fff; color: #102f29; font-weight: 700; text-decoration: none; transform: translateY(-180%); }
+.pular-conteudo:focus { transform: translateY(0); }
 .sidebar { background: var(--sm-sidebar); border-right: 0; padding: 28px 18px; }
-.sidebar .logo { text-decoration: none; }
+.sidebar .logo { height: 48px; overflow: hidden; text-decoration: none; }
+.sidebar .logo .marca-studymetrics { display: block; width: 100%; height: auto; filter: brightness(0) invert(1); }
+.marca-revisao { display: block; width: min(190px, 32vw); height: auto; }
+.rv-marca { height: 42px; overflow: hidden; }
+:root[data-tema="escuro"] .marca-revisao { filter: brightness(0) invert(1); }
 .sidebar .logo-simbolo { background: #8fe5ce; color: #103a36; box-shadow: none; }
 .sidebar .logo-texto span { color: #8fe5ce; }
 .sidebar .menu-item { color: #c0d1d5; border-radius: 12px; }
@@ -74,16 +83,127 @@ body { -webkit-font-smoothing: antialiased; }
 .he-pagina { max-width: 1240px; padding: 0; }
 .cal-icone { color: var(--sm-marca); background: var(--sm-marca-clara); }
 
+/* Navegação e aparência: um único controle para todas as páginas do aplicativo. */
+.sidebar-rodape { margin-top: auto; padding: 30px 8px 4px; }
+.sidebar-rodape-label { display: block; margin: 0 0 9px 8px; color: #89a3a8; font-size: 10px; font-weight: 700; letter-spacing: .13em; }
+.tema-botao { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(210, 237, 230, .15); border-radius: 12px; background: rgba(255, 255, 255, .05); color: #d8e9e5; font: 500 13px "Poppins", sans-serif; cursor: pointer; text-align: left; }
+.tema-botao:hover { background: rgba(255, 255, 255, .11); }
+.tema-botao i { font-size: 17px; }
+.tema-indicador { width: 30px; height: 17px; margin-left: auto; border-radius: 20px; background: #47605f; }
+.tema-indicador::after { content: ""; display: block; width: 13px; height: 13px; margin: 2px; border-radius: 50%; background: white; transition: transform .2s; }
+.tema-botao[aria-pressed="true"] .tema-indicador { background: #48bca3; }
+.tema-botao[aria-pressed="true"] .tema-indicador::after { transform: translateX(13px); }
+.tema-botao-avulso { order: 3; width: auto; color: var(--sm-texto); border-color: var(--sm-borda); background: var(--sm-superficie); }
+
+/* Ritmo visual para painéis de dados: menos ruído, melhor hierarquia. */
+.db-pagina { max-width: 1360px; }
+.db-topo { align-items: center; margin-bottom: 28px; }
+.db-topo h1 { letter-spacing: -.04em; }
+.db-hero { border-radius: 24px; box-shadow: 0 22px 45px rgba(18, 66, 61, .16); }
+.db-hero-tag { color: #b8f5e4; letter-spacing: .1em; }
+.db-vidro { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.16); }
+.db-metrica { padding-top: 22px; }
+.db-metrica-linha { flex-wrap: wrap; }
+.db-metrica-valor { overflow-wrap: anywhere; }
+.db-metrica, .db-card { box-shadow: var(--sm-sombra); }
+.db-card-topo h2 { letter-spacing: -.025em; }
+.db-pagina .db-hero h2 { font-size: clamp(1.45rem, 2.5vw, 1.85rem); }
+.db-pagina .db-dia.ativo small { color: #06332d; }
+.db-mini { margin-top: 14px; }
+.db-pagina .db-link { color: var(--sm-marca); }
+.db-hero { background: linear-gradient(115deg, #143c39, #175950); }
+.db-metrica, .db-card, .perfil-painel, .cal-card, .he-card { transition: border-color .2s ease, box-shadow .2s ease; }
+.db-metrica-link:hover { transform: translateY(-2px); }
+.db-pagina button:active, .btn-principal:active, .perfil-acoes button:active { transform: translateY(1px); }
+.db-pagina .db-btn, .db-pagina .db-seg button, .tema-botao { font-family: inherit; }
+.perfil-pagina { max-width: 1610px; }
+.cabecalho-erros h1 { color: #fff; }
+
+/* Os estilos antigos continham cores literais. Estas regras dão ao conteúdo,
+   campos, listas e estados do calendário uma paleta escura consistente. */
+:root[data-tema="escuro"] {
+    --sm-fundo: #0c181c;
+    --sm-superficie: #142429;
+    --sm-texto: #e6f2ee;
+    --sm-suave: #a4bab4;
+    --sm-borda: #2b403f;
+    --sm-marca: #78dcc1;
+    --sm-marca-clara: #1b3f37;
+    --sm-sidebar: #0b171b;
+    --sm-sombra: 0 10px 30px rgba(0, 0, 0, .2);
+    --fundo: #0c181c;
+    --texto: #e6f2ee;
+    --texto-secundario: #a4bab4;
+    --borda: #2b403f;
+    --card: #142429;
+    --branco: #142429;
+}
+:root[data-tema="escuro"] body { background: var(--sm-fundo); color: var(--sm-texto); }
+:root[data-tema="escuro"] .sidebar { border-right: 1px solid var(--sm-borda); }
+:root[data-tema="escuro"] .db-pagina { --db-superficie: #142429; --db-superficie-2: #1b3032; --db-texto: #e6f2ee; --db-suave: #a4bab4; --db-borda: #2b403f; --db-sombra: var(--sm-sombra); }
+:root[data-tema="escuro"] .db-hero,
+:root[data-tema="escuro"] .mensagem-dia,
+:root[data-tema="escuro"] .perfil-destaque,
+:root[data-tema="escuro"] .he-destaque { background: linear-gradient(120deg, #164039, #1a6256); }
+:root[data-tema="escuro"] :is(.card-materia, .card-lista-materias, .card-historico-sessoes, .card-sessao, .calendario-premium, .card-registrar-erro, .card-erros-registrados, .card-estatisticas-erros, .card-resumo, .card-resumo-revisao, .card-revisoes-hoje, .card-proximas-revisoes, .card-revisao, .cal-resumo, .cal-card, .cal-detalhes, .he-card, .perfil-painel, .contagem-card, .modal-modo-conteudo) { background: var(--sm-superficie); border-color: var(--sm-borda); color: var(--sm-texto); box-shadow: var(--sm-sombra); }
+:root[data-tema="escuro"] :is(.card-materia, .card-lista-materias, .card-historico-sessoes, .card-sessao, .calendario-premium, .card-registrar-erro, .card-erros-registrados, .card-estatisticas-erros, .card-resumo, .card-resumo-revisao, .card-revisoes-hoje, .card-proximas-revisoes, .card-revisao, .cal-resumo, .cal-card, .cal-detalhes, .he-card, .perfil-painel, .contagem-card, .modal-modo-conteudo) :is(h1, h2, h3, h4, legend, label, strong, th, td) { color: var(--sm-texto); }
+:root[data-tema="escuro"] :is(.card-materia, .card-lista-materias, .card-historico-sessoes, .card-sessao, .calendario-premium, .card-registrar-erro, .card-erros-registrados, .card-estatisticas-erros, .card-resumo-revisao, .card-revisoes-hoje, .card-proximas-revisoes, .card-revisao, .cal-resumo, .cal-card, .cal-detalhes, .he-card, .perfil-painel, .contagem-card, .modal-modo-conteudo) :is(p, small) { color: var(--sm-suave); }
+:root[data-tema="escuro"] :is(.campo input, .campo select, .campo textarea, .perfil-campo input, .campo-pesquisa input, .filtros-materias select, .card-registrar-erro input[type="text"], .card-registrar-erro select, .card-registrar-erro textarea) { background: #0e1e21; border-color: #3a5551; color: var(--sm-texto); }
+:root[data-tema="escuro"] :is(.campo input, .campo select, .campo textarea, .perfil-campo input, .card-registrar-erro input[type="text"], .card-registrar-erro select, .card-registrar-erro textarea):focus { background: #102825; border-color: #70d6bd; }
+:root[data-tema="escuro"] :is(.campo input, .perfil-campo input, textarea)::placeholder { color: #819c95; }
+:root[data-tema="escuro"] :is(.motivo-card, .card-adicionar-revisao, .dificuldade-opcao span, .modo-revisao, .filtro, .btn-secundario, .cal-navegacao button, .cal-dia, .resumo-item, .cronometro-dado) { background: #1b3032; border-color: #36514c; color: var(--sm-texto); }
+:root[data-tema="escuro"] :is(.motivo-card, .modo-revisao, .filtro, .btn-secundario, .cal-dia):hover { background: #284740; border-color: #6cd4b8; color: #fff; }
+:root[data-tema="escuro"] :is(.cal-dia.selecionado, .filtro.ativo) { background: #267764; color: #fff; }
+:root[data-tema="escuro"] .cal-dia.estudado:not(.selecionado) { background: #214a40; border-color: #3b7466; }
+:root[data-tema="escuro"] .cal-container { --azul-claro: #1c4038; }
+:root[data-tema="escuro"] :is(.tabela-materias, .tabela-sessoes, .tabela-erros, .tabela-revisoes) :is(th, td) { background: transparent; color: var(--sm-texto); border-color: var(--sm-borda); }
+:root[data-tema="escuro"] :is(.tabela-materias, .tabela-sessoes, .tabela-erros, .tabela-revisoes) tbody tr:hover { background: #1c3331; }
+:root[data-tema="escuro"] :is(.icone-bloco.suave, .icone-bloco, .card-titulo-icone, .card-resumo-icone, .resumo-icone, .icone-resumo, .revisao-icone, .cal-icone) { background: #204a40; color: #9ce9d0; }
+:root[data-tema="escuro"] :is(.contagem-data, .motivacoes span, .db-desempenho-trilho) { background: #1d3433; border-color: #36514c; color: #c0d6cf; }
+:root[data-tema="escuro"] .motivacoes input:checked + span { background: #28574a; color: #c8f5e6; }
+:root[data-tema="escuro"] :is(.btn-principal, .btn-salvar-erro, .btn-iniciar-revisao, .perfil-acoes button) { background: #176f5e; color: #fff; }
+:root[data-tema="escuro"] :is(.btn-principal, .btn-salvar-erro, .btn-iniciar-revisao, .perfil-acoes button):hover { background: #238a74; }
+:root[data-tema="escuro"] .he-card.he-destaque { background: linear-gradient(120deg, #164039, #1a6256); color: white; }
+:root[data-tema="escuro"] .he-destaque .he-sub { color: #d1e8df; }
+:root[data-tema="escuro"] .apexcharts-tooltip, :root[data-tema="escuro"] .apexcharts-xaxistooltip { color: #e6f2ee; }
+:root[data-tema="escuro"] .tema-botao-avulso { color: var(--sm-texto); border-color: var(--sm-borda); background: var(--sm-superficie); }
+:root[data-tema="escuro"] .db-pagina .db-chip-agenda.alerta:not(.ativo) { color: #ff9f9c; }
+:root[data-tema="escuro"] .titulo-secao h2 { color: var(--sm-texto); }
+:root[data-tema="escuro"] .titulo-secao p { color: var(--sm-suave); }
+:root[data-tema="escuro"] :is(#filtro_revisoes, .controle-mes-premium, .controle-mes-premium button, .toggle-calendario) { background: #1d3734; border-color: #36514c; color: var(--sm-texto); }
+:root[data-tema="escuro"] .dia-premium { background: #1b3032; border-color: #36514c; }
+:root[data-tema="escuro"] .dia-premium .numero-dia-premium { color: #d4e8e1; }
+:root[data-tema="escuro"] .dia-premium.hoje { background: #25594a; border-color: #6ad3b8; }
+:root[data-tema="escuro"] .dia-premium.hoje .numero-dia-premium { color: #0d3027; }
+:root[data-tema="escuro"] .cal-container .cal-dia.selecionado { background: #267764; border-color: #70d6bd; color: #fff; }
+:root[data-tema="escuro"] .cal-dia.selecionado .cal-dia-tempo { color: #e2fff4; }
+:root[data-tema="escuro"] :is(.lista-revisoes, .db-vazio) a { color: #8be5ca; }
+
 /* O menu passa para uma faixa rolável no celular, preservando a área útil. */
 @media (max-width: 700px) {
     .sidebar { position: static; width: 100%; height: auto; padding: 14px 16px 10px; overflow: visible; }
-    .sidebar .logo { width: auto; margin: 0 0 12px; padding: 0; }
+    .sidebar .logo { width: 185px; height: 40px; margin: 0 0 12px; padding: 0; }
+    .sidebar .logo .marca-studymetrics { width: 185px; }
     .sidebar .logo-simbolo { width: 34px; height: 34px; border-radius: 10px; font-size: 17px; }
     .sidebar .logo-texto { font-size: 17px; }
     .sidebar .menu { flex-direction: row; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
     .sidebar .menu-item { width: auto; min-height: 40px; flex: 0 0 auto; padding: 9px 12px; font-size: 12px; }
     .sidebar .menu-item.ativo { box-shadow: inset 0 -2px #8fe5ce; }
+    .sidebar-rodape { padding: 8px 0 0; }
+    .sidebar-rodape-label { display: none; }
+    .tema-botao { width: auto; min-height: 40px; }
+    .tema-indicador { margin-left: 12px; }
     .conteudo { width: 100%; margin-left: 0; padding: 24px 16px 40px; }
     .cal-container { margin-left: 0; padding: 24px 16px 40px; }
     .he-pagina { padding: 0; }
+    .db-hero-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .db-hero-stats .db-vidro { min-width: 0; }
+    .db-hero-stats strong { font-size: 1rem; white-space: normal; }
+    .db-meta-vazio { align-items: flex-start; }
+    .db-pagina .db-seg button { min-height: 44px; }
+    .db-pagina .db-topo h1 { font-size: 1.85rem; }
+    .db-metrica-valor { font-size: 1.65rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pular-conteudo, .db-metrica, .db-card, .perfil-painel, .cal-card, .he-card { transition: none; }
 }

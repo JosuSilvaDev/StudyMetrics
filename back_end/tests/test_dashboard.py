@@ -50,6 +50,12 @@ class DashboardTest(unittest.TestCase):
                 self.assertEqual(html.count('class="sidebar"'), 1)
                 self.assertIn('css/tema.css', html)
                 self.assertIn('menu-item ativo', html)
+                self.assertIn('js/tema.js', html)
+                self.assertIn('data-alternar-tema', html)
+                self.assertIn('aria-current="page"', html)
+                self.assertIn('href="#conteudo-principal"', html)
+                self.assertIn('id="conteudo-principal"', html)
+                self.assertIn('marca-studymetrics', html)
         for css in ("tema.css", "caderno.css", "revisao_questoes.css"):
             resposta_css = self.client.get('/static/css/' + css)
             self.assertEqual(resposta_css.status_code, 200)
@@ -57,6 +63,11 @@ class DashboardTest(unittest.TestCase):
         resposta = self.client.get('/revisao_questoes.html')
         self.assertEqual(resposta.status_code, 200)
         self.assertIn('css/tema.css', resposta.get_data(as_text=True))
+        self.assertIn('data-alternar-tema', resposta.get_data(as_text=True))
+        self.assertIn('marca-studymetrics', resposta.get_data(as_text=True))
+        imagem = self.client.get('/static/img/Logo StudyMetrics minimalista com livro e métricas.png')
+        self.assertEqual(imagem.status_code, 200)
+        imagem.close()
 
     def test_elementos_usados_pelo_javascript_existem_na_pagina(self):
         class Ids(HTMLParser):

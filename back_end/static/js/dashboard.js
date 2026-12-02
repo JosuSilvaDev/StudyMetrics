@@ -32,6 +32,9 @@ function grafico(id, opcoes) {
         el(id).innerHTML = vazio("Gráfico indisponível. Verifique sua conexão com a internet.");
         return;
     }
+    const escuro = document.documentElement.dataset.tema === "escuro";
+    opcoes.chart.foreColor = escuro ? "#b4c8c5" : "#657d7c";
+    opcoes.tooltip = {...opcoes.tooltip, theme: escuro ? "dark" : "light"};
     graficos[id] = new ApexCharts(el(id), opcoes);
     graficos[id].render();
 }
@@ -82,7 +85,7 @@ function mostrarMetricas() {
     tendencia("tend_aprov", porcentagem(dados.acertos_semana_atual, dados.questoes_semana_atual), porcentagem(dados.acertos_semana_anterior, dados.questoes_semana_anterior_total), true);
     el("nota_aprov").textContent = "geral nas sessões · variação semanal";
     el("tend_erros").textContent = `+${dados.erros_7_dias}`;
-    const series = [["spark_tempo", "segundos", "#3b82f6"], ["spark_questoes", "questoes", "#22c55e"], ["spark_aprov", "aprov", "#8b5cf6"], ["spark_erros", "erros", "#ef4444"]];
+    const series = [["spark_tempo", "segundos", "#3b82f6"], ["spark_questoes", "questoes", "#22c55e"], ["spark_aprov", "aprov", "#0e8a7b"], ["spark_erros", "erros", "#ef4444"]];
     series.forEach(([id, chave, cor]) => {
         const valores = dados.grafico_horas.slice(-7).map(d => chave === "aprov" ? porcentagem(d.acertos, d.questoes) : d[chave]);
         if (typeof ApexCharts === "undefined") { el(id).textContent = ""; return; }
@@ -166,5 +169,6 @@ el("agenda_semana").addEventListener("click", evento => { const botao = evento.t
 el("agenda_filtros").addEventListener("click", evento => { if (evento.target.closest("#agenda_atrasadas") && dados) { filtroAgenda = "atrasadas"; mostrarAgenda(); } });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") carregarDashboard(); });
 window.addEventListener("pageshow", evento => { if (evento.persisted) carregarDashboard(); });
+window.addEventListener("studymetrics:tema", () => { if (dados) { mostrarHoras(); mostrarAproveitamento(); } });
 el("data_atual").textContent = new Date().toLocaleDateString("pt-BR", {weekday: "long", day: "numeric", month: "long"});
 carregarDashboard();
