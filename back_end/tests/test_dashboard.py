@@ -38,6 +38,22 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(len(dados["grafico_horas"]), 30)
         self.assertEqual(dados["proximas_revisoes"], [])
 
+    def test_horas_estudo_inclui_365_dias_e_soma_sessoes(self):
+        hoje = datetime.now().date()
+        primeiro = hoje - timedelta(days=364)
+        self.registrar_sessao(hoje, 3600, 0, 0)
+        self.registrar_sessao(hoje, 1200, 0, 0)
+        self.registrar_sessao(primeiro, 1800, 0, 0)
+        self.registrar_sessao(primeiro - timedelta(days=1), 600, 0, 0)
+        dados = self.client.get('/api/horas-estudo').get_json()
+        anual = dados['historico_anual']
+        self.assertEqual(len(anual), 365)
+        self.assertEqual(anual[0], {'data': primeiro.isoformat(), 'segundos': 1800})
+        self.assertEqual(anual[-1], {'data': hoje.isoformat(), 'segundos': 4800})
+        self.assertEqual(anual[-2]['segundos'], 0)
+        self.assertEqual(dados['total_segundos'], 7200)
+        self.assertEqual(len(dados['historico_diario']), 30)
+
     def test_historico_paginado_inclui_sessoes_mais_antigas(self):
         hoje = datetime.now().date()
         for _ in range(53):

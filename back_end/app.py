@@ -658,6 +658,12 @@ def api_horas_estudo():
             "segundos": segundos_por_dia.get(chave, 0)
         })
 
+    # Série contínua para o calendário de atividade, incluindo dias sem estudo.
+    historico_anual = []
+    for deslocamento in range(364, -1, -1):
+        chave = (hoje - timedelta(days=deslocamento)).isoformat()
+        historico_anual.append({"data": chave, "segundos": segundos_por_dia.get(chave, 0)})
+
     historico_mensal = []
     primeiro_mes = hoje.replace(day=1)
     for deslocamento in range(11, -1, -1):
@@ -678,6 +684,7 @@ def api_horas_estudo():
         "dias_ativos": dias_ativos,
         "media_diaria_segundos": media_diaria,
         "historico_diario": historico_diario,
+        "historico_anual": historico_anual,
         "historico_mensal": historico_mensal
     })
 
