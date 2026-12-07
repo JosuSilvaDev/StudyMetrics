@@ -1,0 +1,129 @@
+{
+  "orgaos": [
+    {
+      "id": "inss",
+      "sigla": "INSS",
+      "nome": "Instituto Nacional do Seguro Social",
+      "editais": [
+        {
+          "id": "inss-2022-1",
+          "ano": 2022,
+          "numero": "1",
+          "url": "https://www.gov.br/inss/pt-br/centrais-de-conteudo/legislacao/edital/2022",
+          "base": "Base de estudo: edital de 2022",
+          "fontes": [
+            "https://www.gov.br/trabalho-e-emprego/pt-br/outros/imagens-capa/concurso-inss-2022-edital-no-1/@@download/file",
+            "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=16%2F09%2F2022&jornal=530&pagina=141"
+          ],
+          "cargos": [
+            {
+              "id": "tecnico-seguro-social",
+              "nome": "Técnico do Seguro Social",
+              "materias": [
+                {
+                  "id": "1",
+                  "nome": "Língua Portuguesa",
+                  "assuntos": [
+                    "Compreensão e interpretação de textos",
+                    "Tipologia textual",
+                    "Ortografia oficial",
+                    "Acentuação gráfica",
+                    "Emprego das classes de palavras",
+                    "Emprego do sinal indicativo de crase",
+                    "Sintaxe da oração e do período",
+                    "Pontuação",
+                    "Concordância nominal e verbal",
+                    "Regências nominal e verbal",
+                    "Significação das palavras",
+                    "Redação de correspondências oficiais (Manual de Redação da Presidência da República)"
+                  ]
+                },
+                {
+                  "id": "2",
+                  "nome": "Ética no Serviço Público",
+                  "assuntos": [
+                    "Código de Ética Profissional do Servidor Público Civil do Poder Executivo Federal: Decretos nº 1.171/1994 e nº 6.029/2007"
+                  ]
+                },
+                {
+                  "id": "3",
+                  "nome": "Noções de Direito Constitucional",
+                  "assuntos": [
+                    "Direitos e garantias fundamentais: direitos individuais e coletivos, direitos sociais, nacionalidade, cidadania e direitos políticos",
+                    "Administração pública: artigos 37 a 41 da Constituição Federal"
+                  ]
+                },
+                {
+                  "id": "4",
+                  "nome": "Noções de Direito Administrativo",
+                  "assuntos": [
+                    "Estado, governo e administração pública: conceitos, elementos, poderes, organização, natureza, fins e princípios",
+                    "Direito administrativo: conceito, fontes e princípios",
+                    "Organização administrativa da União: administração direta e indireta",
+                    "Agentes públicos e Regime Jurídico Único: Lei nº 8.112/1990",
+                    "Poderes administrativos: hierárquico, disciplinar, regulamentar e de polícia; uso e abuso do poder",
+                    "Ato administrativo: validade, eficácia, atributos, extinção, sanatória, classificação e espécies",
+                    "Serviços públicos: conceito, classificação, regulamentação, controle e delegação",
+                    "Controle e responsabilização da administração; responsabilidade civil do Estado; Lei nº 8.429/1992",
+                    "Lei nº 9.784/1999 (Lei do Processo Administrativo)"
+                  ]
+                },
+                {
+                  "id": "5",
+                  "nome": "Noções de Informática",
+                  "assuntos": [
+                    "Conceitos de Internet e intranet",
+                    "Tecnologias, ferramentas, aplicativos e procedimentos de informática",
+                    "Edição de textos, planilhas e apresentações com Microsoft Office",
+                    "Sistemas operacionais Windows 7 e 10",
+                    "Ferramentas e aplicativos de navegação e correio eletrônico",
+                    "Segurança e proteção: vírus, worms e derivados"
+                  ]
+                },
+                {
+                  "id": "6",
+                  "nome": "Raciocínio Lógico-Matemático",
+                  "assuntos": [
+                    "Conceitos básicos de raciocínio lógico: proposições, valores lógicos, sentenças abertas, tabela-verdade e conectivos",
+                    "Tautologia",
+                    "Operação com conjuntos",
+                    "Cálculos com porcentagens"
+                  ]
+                },
+                {
+                  "id": "7",
+                  "nome": "Conhecimentos Específicos",
+                  "assuntos": [
+                    "Segurança Social: origem, evolução legislativa, conceitos, organização e princípios constitucionais",
+                    "Legislação Previdenciária: conteúdo, fontes, autonomia, vigência, hierarquia, interpretação e integração",
+                    "Regime Geral de Previdência Social: segurados, filiação, inscrição, abrangência e trabalhadores excluídos",
+                    "Empresa e empregador doméstico: conceito previdenciário",
+                    "Financiamento da Seguridade Social: receitas, contribuições sociais, salário de contribuição, arrecadação e recolhimento",
+                    "Decadência e prescrição",
+                    "Crimes contra a seguridade social",
+                    "Recurso das decisões administrativas",
+                    "Plano de Benefícios da Previdência Social: beneficiários, prestações, benefícios, carência, salário e renda do benefício e reajustamento",
+                    "Manutenção, perda e restabelecimento da qualidade de segurado",
+                    "Serviços Previdenciários: serviço social e reabilitação profissional",
+                    "Benefícios decorrentes de legislações especiais: pensões por talidomida, seringueiros, ex-combatentes, hemodiálise, Césio 137, anistiados políticos, hanseníase e Síndrome Congênita do Zika Vírus",
+                    "Seguro desemprego do pescador artesanal: seguro defeso, Lei nº 10.779/2003 e Decreto nº 8.424/2015",
+                    "Lei Orgânica da Assistência Social: BPC, Auxílio-Inclusão, Leis nº 8.742/1993 e nº 14.176/2021 e Decreto nº 6.214/2007",
+                    "Regimes Próprios de Previdência Social: certidão de tempo de contribuição, contagem recíproca, compensação previdenciária, Lei nº 9.796/1999 e Decreto nº 10.188/2019",
+                    "Emenda Constitucional nº 103/2019",
+                    "Lei Complementar nº 142/2013",
+                    "Lei nº 8.212/1991",
+                    "Lei nº 8.213/1991",
+                    "Decreto nº 3.048/1999",
+                    "Instrução Normativa PRES/INSS nº 128/2022",
+                    "O servidor público como agente de desenvolvimento social",
+                    "Saúde e qualidade de vida no serviço público"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

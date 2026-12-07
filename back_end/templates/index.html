@@ -2,6 +2,8 @@
 <html lang="pt-br">
  
 <head>
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/erros-campos.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
  
@@ -18,16 +20,6 @@
     <!-- BOOTSTRAP ICONS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
  
-    <!-- Usa o mesmo tema (claro/escuro) escolhido no resto do sistema -->
-    <script>
-        try {
-            document.documentElement.setAttribute(
-                "data-tema",
-                localStorage.getItem("studymetrics-tema") || "claro"
-            );
-        } catch (erro) {}
-    </script>
- 
     <link rel="stylesheet"
         href="{{ url_for('static',filename='css/index.css')}}">
 
@@ -42,7 +34,7 @@
  
  
     <!-- ================= CONTEÚDO PRINCIPAL ================= -->
-    <main class="conteudo">
+    <main class="conteudo" id="conteudo-principal">
  
         <div class="db-pagina">
  
@@ -51,7 +43,7 @@
  
                 <div>
                     <h1>Dashboard</h1>
-                    <p>Acompanhe sua evolução e decida o que estudar hoje.</p>
+                    <p>Uma visão clara da sua rotina e do seu progresso.</p>
                 </div>
  
                 <div class="db-data">
@@ -74,7 +66,7 @@
  
                     <span class="db-hero-tag">
                         <i class="bi bi-lightning-charge-fill"></i>
-                        RESUMO DO DIA
+                        SUA JORNADA DE ESTUDO
                     </span>
  
                     <h2 id="db_saudacao">Olá!</h2>
@@ -178,7 +170,7 @@
                     <div class="db-spark" id="spark_questoes"></div>
                 </article>
  
-                <article class="db-metrica" style="--cor:#8b5cf6">
+                <article class="db-metrica" style="--cor:#0e8a7b">
                     <div class="db-metrica-topo">
                         <span class="db-metrica-icone"><i class="bi bi-graph-up-arrow"></i></span>
                         <span class="db-metrica-rotulo">Aproveitamento<small>média geral</small></span>
@@ -232,11 +224,11 @@
 
         <!-- FILTRO DE PERÍODO -->
         <div class="db-seg" id="periodo_grafico">
-            <button type="button" data-periodo="7" class="ativo">
+            <button type="button" data-periodo="7" class="ativo" aria-label="Mostrar os últimos 7 dias">
                 7 dias
             </button>
 
-            <button type="button" data-periodo="30">
+            <button type="button" data-periodo="30" aria-label="Mostrar os últimos 30 dias">
                 30 dias
             </button>
         </div>

@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/erros-campos.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Revisões | StudyMetrics</title>
@@ -30,7 +32,7 @@
          CONTEÚDO PRINCIPAL
     ========================== -->
  
-    <main class="conteudo">
+    <main class="conteudo" id="conteudo-principal">
  
  
         <!-- =========================

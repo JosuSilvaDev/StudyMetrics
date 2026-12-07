@@ -32,6 +32,9 @@ function grafico(id, opcoes) {
         el(id).innerHTML = vazio("Gráfico indisponível. Verifique sua conexão com a internet.");
         return;
     }
+    const escuro = document.documentElement.dataset.tema === "escuro";
+    opcoes.chart.foreColor = escuro ? "#b4c8c5" : "#657d7c";
+    opcoes.tooltip = {...opcoes.tooltip, theme: escuro ? "dark" : "light"};
     graficos[id] = new ApexCharts(el(id), opcoes);
     graficos[id].render();
 }
@@ -82,7 +85,7 @@ function mostrarMetricas() {
     tendencia("tend_aprov", porcentagem(dados.acertos_semana_atual, dados.questoes_semana_atual), porcentagem(dados.acertos_semana_anterior, dados.questoes_semana_anterior_total), true);
     el("nota_aprov").textContent = "geral nas sessões · variação semanal";
     el("tend_erros").textContent = `+${dados.erros_7_dias}`;
-    const series = [["spark_tempo", "segundos", "#3b82f6"], ["spark_questoes", "questoes", "#22c55e"], ["spark_aprov", "aprov", "#8b5cf6"], ["spark_erros", "erros", "#ef4444"]];
+    const series = [["spark_tempo", "segundos", "#174ea6"], ["spark_questoes", "questoes", "#16a6b6"], ["spark_aprov", "aprov", "#174ea6"], ["spark_erros", "erros", "#ef4444"]];
     series.forEach(([id, chave, cor]) => {
         const valores = dados.grafico_horas.slice(-7).map(d => chave === "aprov" ? porcentagem(d.acertos, d.questoes) : d[chave]);
         if (typeof ApexCharts === "undefined") { el(id).textContent = ""; return; }
@@ -97,7 +100,7 @@ function mostrarHoras() {
     el("h_total").textContent = tempo(total);
     el("h_media").textContent = tempo(total / pontos.length);
     el("h_melhor").textContent = melhor.segundos ? `${dataLocal(melhor.data).toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"})} · ${tempo(melhor.segundos)}` : "Sem registros";
-    grafico("grafico_horas", {chart: {type: "bar", height: 280, toolbar: {show: false}}, series: [{name: "Horas estudadas", data: pontos.map(p => +(p.segundos / 3600).toFixed(2))}], colors: ["#14b8a6"], plotOptions: {bar: {borderRadius: 4, columnWidth: "60%"}}, dataLabels: {enabled: false}, xaxis: {categories: pontos.map(p => dataLocal(p.data).toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"}))}, yaxis: {labels: {formatter: n => `${n.toFixed(1)}h`}}, tooltip: {y: {formatter: (_, info) => tempo(pontos[info.dataPointIndex].segundos)}}});
+    grafico("grafico_horas", {chart: {type: "bar", height: 280, toolbar: {show: false}}, series: [{name: "Horas estudadas", data: pontos.map(p => +(p.segundos / 3600).toFixed(2))}], colors: ["#16a6b6"], plotOptions: {bar: {borderRadius: 4, columnWidth: "60%"}}, dataLabels: {enabled: false}, xaxis: {categories: pontos.map(p => dataLocal(p.data).toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"}))}, yaxis: {labels: {formatter: n => `${n.toFixed(1)}h`}}, tooltip: {y: {formatter: (_, info) => tempo(pontos[info.dataPointIndex].segundos)}}});
 }
 function mostrarAproveitamento() {
     const acertos = dados.total_acertos;
@@ -108,7 +111,7 @@ function mostrarAproveitamento() {
     const pct = porcentagem(dados.acertos_semana_atual, dados.questoes_semana_atual);
     el("aprov_semana").textContent = pct === null ? "Ainda não há questões registradas nesta semana." : `Nesta semana: ${pct}% de acertos em ${dados.questoes_semana_atual} questões.`;
     if (!dados.total_questoes) { el("grafico_aproveitamento").innerHTML = vazio("Registre questões em uma sessão para ver o aproveitamento."); return; }
-    grafico("grafico_aproveitamento", {chart: {type: "donut", height: 260}, series: [acertos, erros], labels: ["Acertos", "Erros"], colors: ["#14b8a6", "#ef4444"], legend: {show: false}, dataLabels: {enabled: false}, plotOptions: {pie: {donut: {size: "72%", labels: {show: true, total: {show: true, label: "Aproveitamento", formatter: () => `${dados.aproveitamento}%`}}}}}});
+    grafico("grafico_aproveitamento", {chart: {type: "donut", height: 260}, series: [acertos, erros], labels: ["Acertos", "Erros"], colors: ["#16a6b6", "#ef4444"], legend: {show: false}, dataLabels: {enabled: false}, plotOptions: {pie: {donut: {size: "72%", labels: {show: true, total: {show: true, label: "Aproveitamento", formatter: () => `${dados.aproveitamento}%`}}}}}});
 }
 // Matérias sem questões são listadas separadamente: ausência não significa 0%.
 function mostrarMaterias() {
@@ -130,14 +133,14 @@ function mostrarAgenda() {
     const atrasadas = dados.proximas_revisoes.filter(g => g.dias < 0);
     el("agenda_filtros").innerHTML = `<button type="button" class="db-chip-agenda alerta ${filtroAgenda === "atrasadas" ? "ativo" : ""}" id="agenda_atrasadas">Atrasadas (${atrasadas.length})</button>`;
     const lista = filtroAgenda === "atrasadas" ? atrasadas : dados.proximas_revisoes.filter(g => g.vence === dataIso(dias[diaAgenda]));
-    el("agenda_lista").innerHTML = lista.length ? lista.map(g => `<a href="revisao.html" class="db-agenda-item" style="--cor:${g.dias < 0 ? "#ef4444" : "#14b8a6"}"><span class="db-agenda-etapa">R${g.etapa}</span><span class="db-agenda-texto"><strong>${escapar(g.materia)} · ${escapar(g.assunto)}</strong><small>${g.pendentes} ${g.pendentes === 1 ? "questão" : "questões"} · ${g.dias < 0 ? "atrasada desde " + escapar(dataLocal(g.vence).toLocaleDateString("pt-BR")) : "revisão programada"}</small></span><i class="bi bi-arrow-right db-agenda-ir"></i></a>`).join("") : vazio(filtroAgenda === "atrasadas" ? "Nenhuma revisão atrasada." : "Nenhuma revisão programada para este dia.");
+    el("agenda_lista").innerHTML = lista.length ? lista.map(g => `<a href="revisao.html" class="db-agenda-item" style="--cor:${g.dias < 0 ? "#ef4444" : "#16a6b6"}"><span class="db-agenda-etapa">R${g.etapa}</span><span class="db-agenda-texto"><strong>${escapar(g.materia)} · ${escapar(g.assunto)}</strong><small>${g.pendentes} ${g.pendentes === 1 ? "questão" : "questões"} · ${g.dias < 0 ? "atrasada desde " + escapar(dataLocal(g.vence).toLocaleDateString("pt-BR")) : "revisão programada"}</small></span><i class="bi bi-arrow-right db-agenda-ir"></i></a>`).join("") : vazio(filtroAgenda === "atrasadas" ? "Nenhuma revisão atrasada." : "Nenhuma revisão programada para este dia.");
 }
 function mostrarAtividade() {
     el("atividade_recente").innerHTML = dados.atividade.length ? dados.atividade.map(a => {
         const titulo = a.tipo === "sessao" ? `Sessão de ${a.materia}` : a.tipo === "erro" ? `Erro em ${a.materia}` : `Revisão de ${a.materia}`;
         const detalhe = a.tipo === "sessao" ? `${tempo(a.segundos)} · ${a.questoes} questões` : a.tipo === "erro" ? "Erro registrado no caderno" : `${a.acertos}/${a.questoes} acertos`;
         const data = new Date(a.criado_em.replace(" ", "T") + "Z");
-        return `<div class="db-tl-item" style="--cor:#14b8a6"><span class="db-tl-no"><i class="bi ${a.tipo === "sessao" ? "bi-stopwatch" : a.tipo === "erro" ? "bi-x-circle" : "bi-arrow-repeat"}"></i></span><div class="db-tl-corpo"><div class="db-tl-linha"><strong>${escapar(titulo)}</strong><span class="db-tl-hora">${escapar(data.toLocaleDateString("pt-BR"))}</span></div><small>${escapar(a.assunto)} · ${escapar(detalhe)}</small></div></div>`;
+        return `<div class="db-tl-item" style="--cor:#16a6b6"><span class="db-tl-no"><i class="bi ${a.tipo === "sessao" ? "bi-stopwatch" : a.tipo === "erro" ? "bi-x-circle" : "bi-arrow-repeat"}"></i></span><div class="db-tl-corpo"><div class="db-tl-linha"><strong>${escapar(titulo)}</strong><span class="db-tl-hora">${escapar(data.toLocaleDateString("pt-BR"))}</span></div><small>${escapar(a.assunto)} · ${escapar(detalhe)}</small></div></div>`;
     }).join("") : vazio("Nenhuma atividade registrada.");
 }
 // Uma única requisição abastece todos os blocos; falhas ficam visíveis na página.
@@ -166,5 +169,6 @@ el("agenda_semana").addEventListener("click", evento => { const botao = evento.t
 el("agenda_filtros").addEventListener("click", evento => { if (evento.target.closest("#agenda_atrasadas") && dados) { filtroAgenda = "atrasadas"; mostrarAgenda(); } });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") carregarDashboard(); });
 window.addEventListener("pageshow", evento => { if (evento.persisted) carregarDashboard(); });
+window.addEventListener("studymetrics:tema", () => { if (dados) { mostrarHoras(); mostrarAproveitamento(); } });
 el("data_atual").textContent = new Date().toLocaleDateString("pt-BR", {weekday: "long", day: "numeric", month: "long"});
 carregarDashboard();

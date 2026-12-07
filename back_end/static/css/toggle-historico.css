@@ -1,0 +1,32 @@
+/* Toggle — https://transitions.dev/transitions/toggle/ */
+:root {
+    --toggle-dur: 350ms;
+    --toggle-travel: 14.66px;
+    --toggle-ov1: 1px;
+    --toggle-ov2: 0px;
+    --toggle-track: 0ms;
+    --toggle-ease: cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+.t-toggle { transition: background var(--toggle-track) var(--toggle-ease); }
+.t-toggle-thumb { translate: 0 0; }
+.t-toggle[data-on="true"] .t-toggle-thumb { translate: var(--toggle-travel) 0; }
+.t-toggle.is-init[data-on="true"] .t-toggle-thumb { animation: t-toggle-on var(--toggle-dur) var(--toggle-ease) both; }
+.t-toggle.is-init[data-on="false"] .t-toggle-thumb { animation: t-toggle-off var(--toggle-dur) var(--toggle-ease) both; }
+@keyframes t-toggle-on {
+    0% { translate: 0 0; }
+    55% { translate: calc(var(--toggle-travel) + var(--toggle-ov1)) 0; }
+    80% { translate: calc(var(--toggle-travel) - var(--toggle-ov2)) 0; }
+    100% { translate: var(--toggle-travel) 0; }
+}
+@keyframes t-toggle-off {
+    0% { translate: var(--toggle-travel) 0; }
+    55% { translate: calc(0px - var(--toggle-ov1)) 0; }
+    80% { translate: var(--toggle-ov2) 0; }
+    100% { translate: 0 0; }
+}
+.historico-toggle { display:flex; align-items:center; flex:none; width:36px; height:21px; padding:3px; border-radius:20px; background:#8ba2b8; }
+.historico-toggle[data-on="true"] { background:#174ea6; }
+.t-toggle-thumb { display:block; width:15px; height:15px; border-radius:50%; background:#fff; }
+@media (prefers-reduced-motion: reduce) {
+    .t-toggle, .t-toggle-thumb { transition:none !important; animation:none !important; }
+}

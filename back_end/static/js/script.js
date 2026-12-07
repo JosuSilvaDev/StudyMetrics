@@ -8,11 +8,10 @@ const btnAnterior = document.getElementById("mes_anterior");
 const btnProximo = document.getElementById("proximo_mes");
 
 const btnToggle = document.getElementById("toggle_calendario");
-const iconeToggle = document.getElementById("icone_toggle");
 
 let dataCalendario = new Date();
 
-let modoSemana = false;
+let modoSemana = true;
 
 const meses = [
     "Janeiro",
@@ -29,12 +28,121 @@ const meses = [
     "Dezembro"
 ];
 
-const eventos = {
-    "2026-09-09": ["estudo"],
-    "2026-09-10": ["revisao"],
-    "2026-09-12": ["simulado"],
-    "2026-09-15": ["estudo", "revisao"]
-};
+let anotacoes = {};
+let sessoesPorDia = {};
+let atualizacaoCalendario = 0;
+let diaSelecionado = "";
+const dialogoDia = document.getElementById("dialogo_dia");
+const campoAnotacao = document.getElementById("anotacao_dia");
+const erroDia = document.getElementById("erro_dia");
+
+function chaveData(data) {
+    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
+}
+
+async function carregarMateriasCalendario() {
+    const lista = document.getElementById("materias_calendario");
+    const status = document.getElementById("materias_calendario_status");
+    lista.replaceChildren();
+    status.hidden = false;
+    status.textContent = "Carregando matérias...";
+    try {
+        const resposta = await fetch("/api/materias");
+        if (!resposta.ok) throw new Error("Falha ao carregar matérias");
+        const materias = await resposta.json();
+        const nomes = [...new Set(materias.map(materia => materia.nome).filter(Boolean))]
+            .sort((a, b) => a.localeCompare(b, "pt-BR"));
+        if (!nomes.length) {
+            status.replaceChildren("Nenhuma matéria cadastrada. ");
+            const link = document.createElement("a");
+            link.href = "/materias.html";
+            link.textContent = "Cadastrar matéria";
+            status.appendChild(link);
+            return;
+        }
+        status.hidden = true;
+        nomes.forEach(nome => {
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.textContent = nome;
+            botao.setAttribute("aria-label", `Adicionar ${nome} à anotação`);
+            botao.addEventListener("click", () => {
+                const separador = campoAnotacao.value && !campoAnotacao.value.endsWith("\n") ? "\n" : "";
+                const texto = `${separador}${nome} — `;
+                if (campoAnotacao.value.length + texto.length > campoAnotacao.maxLength) {
+                    status.hidden = false;
+                    status.textContent = "A anotação atingiu o limite de caracteres.";
+                    return;
+                }
+                campoAnotacao.value += texto;
+                campoAnotacao.focus();
+                campoAnotacao.setSelectionRange(campoAnotacao.value.length, campoAnotacao.value.length);
+            });
+            lista.appendChild(botao);
+        });
+    } catch (erro) {
+        status.textContent = "Não foi possível carregar as matérias. Feche e abra o dia para tentar novamente.";
+    }
+}
+
+async function carregarCalendario() {
+    const versao = ++atualizacaoCalendario;
+    try {
+        const mesesVisiveis = [-1, 0, 1].map(deslocamento => {
+            const data = new Date(dataCalendario.getFullYear(), dataCalendario.getMonth() + deslocamento, 1);
+            return chaveData(data).slice(0, 7);
+        });
+        const respostas = await Promise.all([
+            fetch("/api/calendario-anotacoes"),
+            ...mesesVisiveis.map(mes => fetch(`/api/calendario-estudos?mes=${mes}`))
+        ]);
+        if (respostas.some(resposta => !resposta.ok)) throw new Error("Falha ao carregar calendário");
+        const [novasAnotacoes, ...listas] = await Promise.all(respostas.map(resposta => resposta.json()));
+        if (versao !== atualizacaoCalendario) return;
+        anotacoes = novasAnotacoes;
+        sessoesPorDia = {};
+        const vistos = new Set();
+        listas.flat().forEach(sessao => {
+            if (vistos.has(sessao.id)) return;
+            vistos.add(sessao.id);
+            const data = new Date(sessao.criado_em.replace(" ", "T") + "Z");
+            if (Number.isNaN(data.getTime())) return;
+            const chave = chaveData(data);
+            (sessoesPorDia[chave] ||= []).push(sessao);
+        });
+        gerarCalendario();
+
+    } catch (erro) {
+        console.error("Erro ao carregar calendário:", erro);
+        if (versao === atualizacaoCalendario) document.getElementById("erro_calendario").hidden = false;
+        return;
+    }
+    document.getElementById("erro_calendario").hidden = true;
+}
+
+document.getElementById("fechar_dia").addEventListener("click", () => dialogoDia.close());
+document.getElementById("form_dia").addEventListener("submit", async evento => {
+    evento.preventDefault();
+    const botao = evento.currentTarget.querySelector('[type="submit"]');
+    botao.disabled = true;
+    erroDia.hidden = true;
+    try {
+        const resposta = await fetch(`/api/calendario-anotacoes/${diaSelecionado}`, {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ texto: campoAnotacao.value })
+        });
+        if (!resposta.ok) throw new Error("Falha ao salvar anotação");
+        const dados = await resposta.json();
+        if (dados.texto) anotacoes[diaSelecionado] = dados.texto;
+        else delete anotacoes[diaSelecionado];
+        dialogoDia.close();
+        gerarCalendario();
+    } catch (erro) {
+        erroDia.textContent = "Não foi possível salvar. Tente novamente.";
+        erroDia.hidden = false;
+    } finally { botao.disabled = false; }
+});
+document.addEventListener("sessoes-atualizadas", carregarCalendario);
 
 
 // =========================
@@ -43,7 +151,8 @@ const eventos = {
 
 function criarDia(data) {
 
-    const elemento = document.createElement("div");
+    const elemento = document.createElement("button");
+    elemento.type = "button";
 
     elemento.classList.add("dia-premium");
 
@@ -67,11 +176,41 @@ function criarDia(data) {
     elemento.appendChild(numero);
 
 
-    const chave =
-        `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
+    const chave = chaveData(data);
+    const registros = sessoesPorDia[chave] || [];
+    elemento.setAttribute("aria-label", `${data.toLocaleDateString("pt-BR", { dateStyle: "full" })}${registros.length ? `, ${registros.length} sessão(ões)` : ""}${anotacoes[chave] ? ", com anotação" : ""}`);
+    elemento.addEventListener("click", () => {
+        diaSelecionado = chave;
+        document.getElementById("titulo_dia").textContent = data.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+        campoAnotacao.value = anotacoes[chave] || "";
+        carregarMateriasCalendario();
+        erroDia.hidden = true;
+        const lista = document.getElementById("sessoes_do_dia");
+        lista.replaceChildren();
+        if (registros.length) {
+            const titulo = document.createElement("strong");
+            titulo.textContent = "Sessões registradas";
+            lista.appendChild(titulo);
+            const ul = document.createElement("ul");
+            registros.forEach(registro => {
+                const item = document.createElement("li");
+                item.textContent = `${registro.materia} — ${registro.assunto}`;
+                ul.appendChild(item);
+            });
+            lista.appendChild(ul);
+        }
+        dialogoDia.showModal();
+    });
+
+    if (registros.length || anotacoes[chave]) {
+        const resumo = document.createElement("span");
+        resumo.className = "dia-resumo";
+        resumo.textContent = registros.length ? registros.map(registro => registro.materia).join(", ") : anotacoes[chave].split("\n")[0];
+        elemento.appendChild(resumo);
+    }
 
 
-    if (eventos[chave]) {
+    if (registros.length || anotacoes[chave]) {
 
         const caixaEventos =
             document.createElement("div");
@@ -79,7 +218,7 @@ function criarDia(data) {
         caixaEventos.classList.add("eventos-dia");
 
 
-        eventos[chave].forEach(function(tipo) {
+        [registros.length && "estudo", anotacoes[chave] && "revisao"].filter(Boolean).forEach(function(tipo) {
 
             const ponto =
                 document.createElement("span");
@@ -251,19 +390,27 @@ btnToggle.addEventListener(
             btnToggle.title =
                 "Mostrar calendário mensal";
 
-            iconeToggle.textContent = "⌄";
+            btnToggle.setAttribute("aria-label", "Mostrar calendário mensal");
+            btnToggle.setAttribute("aria-expanded", "false");
 
         } else {
 
             btnToggle.title =
                 "Mostrar somente a semana";
 
-            iconeToggle.textContent = "⌃";
+            btnToggle.setAttribute("aria-label", "Mostrar somente a semana");
+            btnToggle.setAttribute("aria-expanded", "true");
 
         }
 
 
         gerarCalendario();
+        if (!modoSemana) {
+            calendario.scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                block: "center"
+            });
+        }
 
     }
 );
@@ -274,20 +421,21 @@ btnToggle.addEventListener(
 // AVANÇAR
 // =========================
 
-btnProximo.addEventListener("click", function () {
+btnAnterior.addEventListener("click", function () {
 
     if (modoSemana) {
 
-        dataCalendario.setDate(dataCalendario.getDate() + 7);
+        dataCalendario.setDate(dataCalendario.getDate() - 7);
 
     } else {
 
         dataCalendario.setDate(1);
-        dataCalendario.setMonth(dataCalendario.getMonth() + 1);
+        dataCalendario.setMonth(dataCalendario.getMonth() - 1);
 
     }
 
     gerarCalendario();
+    carregarCalendario();
 
 });
 
@@ -310,10 +458,12 @@ btnProximo.addEventListener("click", function () {
     }
 
     gerarCalendario();
+    carregarCalendario();
 
 });
 
 gerarCalendario();
+carregarCalendario();
     // ===============================
     // MENSAGEM DO DIA
     // ===============================
@@ -386,82 +536,5 @@ gerarCalendario();
     carregarFraseDoDia();
 
 
-    // ===============================
-    // MODO CLARO / ESCURO
-    // ===============================
-
-    const CHAVE_TEMA =
-        "studymetrics-tema";
-
-    const botaoTema =
-        document.getElementById("botao_tema");
-
-
-    function aplicarTema(tema) {
-
-        document.documentElement.setAttribute(
-            "data-tema",
-            tema
-        );
-    }
-
-
-    let temaSalvo = "claro";
-
-    try {
-
-        temaSalvo =
-            localStorage.getItem(
-                CHAVE_TEMA
-            ) || "claro";
-
-    } catch (erro) {
-
-        console.log(
-            "Não foi possível acessar localStorage."
-        );
-    }
-
-    aplicarTema(
-        temaSalvo
-    );
-
-
-    if (botaoTema) {
-
-        botaoTema.addEventListener(
-            "click",
-            function () {
-
-                const temaAtual =
-                    document.documentElement.getAttribute(
-                        "data-tema"
-                    );
-
-                const novoTema =
-                    temaAtual === "escuro"
-                        ? "claro"
-                        : "escuro";
-
-                aplicarTema(
-                    novoTema
-                );
-
-                try {
-
-                    localStorage.setItem(
-                        CHAVE_TEMA,
-                        novoTema
-                    );
-
-                } catch (erro) {
-
-                    console.log(
-                        "Não foi possível salvar o tema."
-                    );
-                }
-            }
-        );
-    }
 
 });

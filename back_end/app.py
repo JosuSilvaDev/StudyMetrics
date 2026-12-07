@@ -1,6 +1,8 @@
 from flask import Flask, render_template, jsonify, request
 from datetime import datetime, timedelta, timezone
 import json
+import unicodedata
+from pathlib import Path
 from database import init_db, get_db
 from flask import render_template
 
@@ -115,6 +117,90 @@ def api_perfil():
 # =========================================================
 # API DE MATÉRIAS
 # =========================================================
+
+def normalizar_catalogo(valor):
+    texto = unicodedata.normalize("NFKD", " ".join(valor.split()).casefold())
+    return "".join(c for c in texto if not unicodedata.combining(c))
+
+
+def carregar_catalogo():
+    arquivo = Path(__file__).parent / "dados" / "concursos.json"
+    return json.loads(arquivo.read_text(encoding="utf-8"))["orgaos"]
+
+
+def resultados_catalogo():
+    for orgao in carregar_catalogo():
+        for edital in orgao["editais"]:
+            for cargo in edital["cargos"]:
+                yield orgao, edital, cargo
+
+
+@app.get("/api/concursos")
+def buscar_concursos():
+    busca = normalizar_catalogo(request.args.get("q", ""))
+    if not busca:
+        return jsonify([])
+    resultados = []
+    for orgao, edital, cargo in resultados_catalogo():
+        if busca in normalizar_catalogo(orgao["sigla"] + " " + orgao["nome"]):
+            resultados.append({"orgao_id": orgao["id"], "sigla": orgao["sigla"],
+                "orgao": orgao["nome"], "edital_id": edital["id"], "ano": edital["ano"],
+                "numero": edital.get("numero"), "cargo_id": cargo["id"], "cargo": cargo["nome"],
+                "base": edital.get("base", ""), "url": edital["url"], "materias": cargo["materias"]})
+    return jsonify(resultados)
+
+
+@app.post("/api/concursos/importar")
+def importar_concurso():
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict) or not isinstance(dados.get("materias"), list):
+        return jsonify({"erro": "Selecione as matérias do edital."}), 400
+    ids = dados["materias"]
+    if not ids or any(not isinstance(i, str) for i in ids) or len(set(ids)) != len(ids):
+        return jsonify({"erro": "Selecione matérias válidas."}), 400
+    cargo = next((c for o, e, c in resultados_catalogo()
+                  if o["id"] == dados.get("orgao_id") and e["id"] == dados.get("edital_id")
+                  and c["id"] == dados.get("cargo_id")), None)
+    if cargo is None:
+        return jsonify({"erro": "Edital ou cargo não encontrado."}), 404
+    disponiveis = {m["id"]: m for m in cargo["materias"]}
+    if any(i not in disponiveis for i in ids):
+        return jsonify({"erro": "Matéria não pertence a este cargo."}), 400
+
+    conn = get_db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        existentes = conn.execute("SELECT nome, assunto FROM materias ORDER BY id").fetchall()
+        nomes = {}
+        pares = set()
+        for linha in existentes:
+            chave = normalizar_catalogo(linha["nome"])
+            nomes.setdefault(chave, linha["nome"])
+            pares.add((chave, normalizar_catalogo(linha["assunto"])))
+        adicionadas = ja_existiam = assuntos_adicionados = 0
+        for identificador in ids:
+            materia = disponiveis[identificador]
+            chave = normalizar_catalogo(materia["nome"])
+            nome = nomes.setdefault(chave, materia["nome"])
+            novos = 0
+            for assunto in materia["assuntos"]:
+                par = (chave, normalizar_catalogo(assunto))
+                if par not in pares:
+                    conn.execute("INSERT INTO materias (nome, assunto, dificuldade, prioridade) VALUES (?, ?, 'medio', 'media')", (nome, assunto))
+                    pares.add(par)
+                    novos += 1
+            assuntos_adicionados += novos
+            if novos:
+                adicionadas += 1
+            else:
+                ja_existiam += 1
+        conn.commit()
+        return jsonify({"adicionadas": adicionadas, "ja_existiam": ja_existiam, "assuntos_adicionados": assuntos_adicionados})
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 @app.route("/api/materias", methods=["GET"])
 def listar_materias():
@@ -288,6 +374,41 @@ def para_inteiro(valor):
     except (TypeError, ValueError):
         return 0
 
+@app.route("/api/calendario-anotacoes", methods=["GET"])
+def listar_anotacoes_calendario():
+    conn = get_db()
+    try:
+        anotacoes = conn.execute("SELECT data, texto FROM anotacoes_calendario").fetchall()
+        return jsonify({linha["data"]: linha["texto"] for linha in anotacoes})
+    finally:
+        conn.close()
+
+
+@app.route("/api/calendario-anotacoes/<data>", methods=["PUT"])
+def salvar_anotacao_calendario(data):
+    try:
+        if datetime.strptime(data, "%Y-%m-%d").strftime("%Y-%m-%d") != data:
+            raise ValueError
+    except ValueError:
+        return jsonify({"erro": "Data inválida."}), 400
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict) or not isinstance(dados.get("texto"), str):
+        return jsonify({"erro": "Informe uma anotação válida."}), 400
+    texto = dados["texto"].strip()
+    if len(texto) > 2000:
+        return jsonify({"erro": "A anotação deve ter no máximo 2000 caracteres."}), 400
+    conn = get_db()
+    try:
+        if texto:
+            conn.execute("INSERT INTO anotacoes_calendario (data, texto) VALUES (?, ?) ON CONFLICT(data) DO UPDATE SET texto = excluded.texto", (data, texto))
+        else:
+            conn.execute("DELETE FROM anotacoes_calendario WHERE data = ?", (data,))
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify({"data": data, "texto": texto})
+
+
 @app.route("/api/calendario-estudos", methods=["GET"])
 def api_calendario_estudos():
     """Retorna sessões próximas ao mês solicitado para o calendário do navegador."""
@@ -356,10 +477,19 @@ def api_calendario_estudos():
 
 @app.route("/api/sessoes", methods=["GET"])
 def listar_sessoes():
+    pagina_texto = request.args.get("pagina")
+    if pagina_texto is not None:
+        try:
+            pagina = int(pagina_texto)
+            if pagina < 1:
+                raise ValueError
+        except ValueError:
+            return jsonify({"erro": "Página inválida."}), 400
+
     conn = get_db()
 
     try:
-        sessoes = conn.execute("""
+        consulta = """
             SELECT
                 id,
                 materia,
@@ -373,11 +503,17 @@ def listar_sessoes():
                 criado_em
             FROM sessoes
             ORDER BY id DESC
-            LIMIT 50
-        """).fetchall()
+        """
+        if pagina_texto is not None:
+            total = conn.execute("SELECT COUNT(*) FROM sessoes").fetchone()[0]
+            sessoes = conn.execute(consulta + " LIMIT 5 OFFSET ?", ((pagina - 1) * 5,)).fetchall()
+        else:
+            sessoes = conn.execute(consulta + " LIMIT 50").fetchall()
     finally:
         conn.close()
 
+    if pagina_texto is not None:
+        return jsonify({"sessoes": [dict(sessao) for sessao in sessoes], "total": total})
     return jsonify([dict(sessao) for sessao in sessoes])
 
 
@@ -571,7 +707,7 @@ def listar_erros():
                 resposta_correta,
                 observacao,
                 para_revisar,
-                criado_em
+                criado_em, banco_chave, tipo, alternativas, resposta_marcada, fonte
             FROM erros
             ORDER BY id DESC
         """).fetchall()
@@ -673,6 +809,44 @@ def data_local(texto):
     """Converte a data do banco (UTC) para a data local."""
     momento = datetime.strptime(texto, "%Y-%m-%d %H:%M:%S")
     return momento.replace(tzinfo=timezone.utc).astimezone().date()
+
+
+@app.route("/api/banco/caderno", methods=["POST"])
+def salvar_questao_banco():
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict):
+        return jsonify({"erro": "Dados invalidos."}), 400
+    campos = ("fonte", "materia", "questao", "resposta_correta")
+    if any(not isinstance(dados.get(c), str) or not dados[c].strip() for c in campos):
+        return jsonify({"erro": "Confira fonte, materia, enunciado e gabarito."}), 400
+    tipo = dados.get("tipo", "ce")
+    alternativas = dados.get("alternativas", {})
+    correta = dados["resposta_correta"].strip()
+    if tipo == "mc":
+        if (not isinstance(alternativas, dict) or not 2 <= len(alternativas) <= 5
+            or any(k not in "ABCDE" or len(k) != 1 or not isinstance(v, str) or not v.strip() for k, v in alternativas.items())
+            or correta not in alternativas):
+            return jsonify({"erro": "Alternativas ou gabarito invalidos."}), 400
+    elif tipo != "ce" or correta not in ("Certo", "Errado"):
+        return jsonify({"erro": "Tipo ou gabarito invalido."}), 400
+    chave = json.dumps([dados[c].strip() for c in ("fonte", "materia", "questao")], ensure_ascii=False, separators=(',', ':'))
+    conn = get_db()
+    try:
+        conn.execute("""INSERT INTO erros
+            (banco_chave, questao, materia, assunto, motivo, resposta_correta, observacao,
+             para_revisar, tipo, alternativas, resposta_marcada, fonte)
+            VALUES (?, ?, ?, ?, 'banco_questoes', ?, ?, 1, ?, ?, ?, ?)
+            ON CONFLICT(banco_chave) DO UPDATE SET
+                resposta_marcada = COALESCE(excluded.resposta_marcada, erros.resposta_marcada)""",
+            (chave, dados["questao"].strip(), dados["materia"].strip(),
+             str(dados.get("assunto") or dados["fonte"]).strip(), correta,
+             str(dados.get("observacao") or ""), tipo,
+             json.dumps(alternativas, ensure_ascii=False), dados.get("resposta_marcada"), dados["fonte"].strip()))
+        registro = conn.execute("SELECT id FROM erros WHERE banco_chave = ?", (chave,)).fetchone()
+        conn.commit()
+        return jsonify({"id": registro["id"], "chave": chave})
+    finally:
+        conn.close()
 
 
 @app.route("/api/revisoes/resumo", methods=["GET"])
@@ -848,7 +1022,7 @@ def questoes_para_revisar():
     try:
         questoes = conn.execute(
             """SELECT e.id, e.materia, e.assunto, e.questao, e.motivo,
-                      e.resposta_correta, e.observacao"""
+                      e.resposta_correta, e.observacao, e.tipo, e.alternativas, e.resposta_marcada"""
             + SQL_PENDENTES
             + filtros
             + " ORDER BY RANDOM() LIMIT ?",

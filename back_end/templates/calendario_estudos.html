@@ -3,6 +3,8 @@
 <html lang="pt-BR">
 
 <head>
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/erros-campos.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -22,7 +24,7 @@
 <body>
     {% include '_sidebar.html' %}
 
-    <main class="conteudo cal-container">
+    <main class="conteudo cal-container" id="conteudo-principal">
 
         <!-- CABEÇALHO -->
         <header class="cal-header">

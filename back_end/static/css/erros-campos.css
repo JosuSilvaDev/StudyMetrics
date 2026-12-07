@@ -1,0 +1,18 @@
+/* Error state shake — Transitions.dev */
+:root { --shake-distance:6px; --shake-overshoot:4px; --shake-dur-a:80ms; --shake-dur-b:60ms; --shake-ease:cubic-bezier(.22,1,.36,1); --revert-dur:280ms; }
+.t-input { transition:border-color 150ms ease-out; }
+.t-input.is-error { border-color:#c33143 !important; outline:2px solid rgba(195,49,67,.2); outline-offset:1px; transition:border-color var(--revert-dur) ease-out; }
+.t-input.is-shaking { animation:t-input-shake calc(var(--shake-dur-a) * 2 + var(--shake-dur-b) * 2) linear; }
+@keyframes t-input-shake {
+    0% { transform:translateX(0); animation-timing-function:var(--shake-ease); }
+    28.57% { transform:translateX(var(--shake-distance)); animation-timing-function:var(--shake-ease); }
+    57.14% { transform:translateX(calc(var(--shake-distance) * -1)); animation-timing-function:var(--shake-ease); }
+    78.57% { transform:translateX(var(--shake-overshoot)); animation-timing-function:var(--shake-ease); }
+    100% { transform:translateX(0); }
+}
+.t-error-msg { display:none; margin:6px 0 0; color:#a21e31; font-size:13px; font-weight:600; line-height:1.4; }
+.t-error-msg.is-error { display:block; animation:t-error-appear var(--revert-dur) ease-out; }
+@keyframes t-error-appear { from { opacity:0; } to { opacity:1; } }
+:root[data-tema="escuro"] .t-error-msg { color:#ffb7bd; }
+:root[data-tema="escuro"] .t-input.is-error { border-color:#ff8994 !important; outline-color:rgba(255,137,148,.3); }
+@media (prefers-reduced-motion:reduce) { .t-input.is-shaking, .t-error-msg.is-error { animation:none; } }

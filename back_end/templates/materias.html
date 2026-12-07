@@ -2,6 +2,8 @@
 <html lang="pt-br">
 
 <head>
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/erros-campos.js') }}"></script>
     <meta charset="UTF-8">
 
     <meta
@@ -41,6 +43,7 @@
     <link rel="stylesheet" href="static/css/style.css">
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/rede.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/concursos.css') }}">
 </head>
 
 
@@ -60,7 +63,7 @@
          CONTEÚDO PRINCIPAL
     ====================================================== -->
 
-    <main class="conteudo">
+    <main class="conteudo" id="conteudo-principal">
 
         <!-- =================================================
              CABEÇALHO
@@ -105,11 +108,21 @@
              RESUMO DAS MATÉRIAS
         ================================================== -->
 
+        <section class="catalogo-concursos" aria-labelledby="catalogo-titulo">
+            <div class="catalogo-cabecalho"><div><span class="subtitulo">Catálogo de editais</span><h2 id="catalogo-titulo">Buscar concurso</h2>
+                <p>Encontre um edital e adicione as matérias ao seu plano.</p></div></div>
+            <div class="campo catalogo-busca"><label for="busca-concurso">Nome ou sigla do órgão</label>
+                <input type="search" id="busca-concurso" placeholder="Ex: INSS" autocomplete="off"></div>
+            <p id="catalogo-status" class="catalogo-status" role="status" aria-live="polite"></p>
+            <div id="catalogo-resultados" class="catalogo-resultados"></div>
+            <div id="catalogo-detalhe" class="catalogo-detalhe" hidden></div>
+        </section>
+
         <section class="resumo-materias">
 
 
             <!-- Total -->
-            <article class="card-resumo">
+            <button type="button" class="card-resumo card-resumo-botao" id="abrir-todas-materias" aria-haspopup="dialog">
 
                 <div class="card-resumo-icone">
 
@@ -127,12 +140,12 @@
 
                 </div>
 
-            </article>
+            </button>
 
 
 
             <!-- Prioridade alta -->
-            <article class="card-resumo">
+            <button type="button" class="card-resumo card-resumo-botao" id="abrir-prioridade-alta" aria-haspopup="dialog">
 
                 <div class="card-resumo-icone">
 
@@ -150,12 +163,12 @@
 
                 </div>
 
-            </article>
+            </button>
 
 
 
             <!-- Maior dificuldade -->
-            <article class="card-resumo">
+            <button type="button" class="card-resumo card-resumo-botao" id="abrir-maior-dificuldade" aria-haspopup="dialog">
 
                 <div class="card-resumo-icone">
 
@@ -167,18 +180,18 @@
 
                     <span>Maior dificuldade</span>
 
-                    <strong>
-                        Português
+                    <strong id="maiorDificuldade">
+                        Sem dados
                     </strong>
 
                 </div>
 
-            </article>
+            </button>
 
 
 
             <!-- Média de desempenho -->
-            <article class="card-resumo">
+            <button type="button" class="card-resumo card-resumo-botao" id="abrir-desempenho-medio" aria-haspopup="dialog">
 
                 <div class="card-resumo-icone">
 
@@ -191,12 +204,12 @@
                     <span>Desempenho médio</span>
 
                     <strong id="mediaDesempenho">
-                        67%
+                        Sem dados
                     </strong>
 
                 </div>
 
-            </article>
+            </button>
 
         </section>
 
@@ -398,10 +411,11 @@
                             </label>
 
 
-                            <div class="lista-dificuldade">
+                            <div class="lista-dificuldade t-tabs" role="radiogroup" aria-label="Nível de dificuldade">
+                                <span class="t-tabs-pill" aria-hidden="true"></span>
 
 
-                                <label class="dificuldade-opcao dificil">
+                                <label class="dificuldade-opcao t-tab dificil">
 
                                     <input
                                         type="radio"
@@ -421,12 +435,13 @@
 
 
 
-                                <label class="dificuldade-opcao medio">
+                                <label class="dificuldade-opcao t-tab medio">
 
                                     <input
                                         type="radio"
                                         name="nivel_dificuldade"
                                         value="medio"
+                                        checked
                                     >
 
                                     <span>
@@ -441,7 +456,7 @@
 
 
 
-                                <label class="dificuldade-opcao facil">
+                                <label class="dificuldade-opcao t-tab facil">
 
                                     <input
                                         type="radio"
@@ -469,7 +484,7 @@
 
                         <div class="campo">
 
-                            <label for="prioridade">
+                            <label for="prioridade" id="prioridade-rotulo">
                                 Prioridade
                             </label>
 
@@ -495,6 +510,20 @@
                                 </option>
 
                             </select>
+
+                            <div class="prioridade-controle" id="prioridade-controle" hidden>
+                                <div class="t-mslider" id="prioridade-slider" role="slider" tabindex="0"
+                                     aria-labelledby="prioridade-rotulo" aria-valuemin="1" aria-valuemax="3"
+                                     aria-valuenow="2" aria-valuetext="Média">
+                                    <div class="t-mslider-track" aria-hidden="true">
+                                        <span class="t-mslider-fill"></span>
+                                        <span class="t-mslider-dots"></span>
+                                    </div>
+                                    <span class="t-mslider-thumb" aria-hidden="true"></span>
+                                </div>
+                                <div class="prioridade-marcadores" aria-hidden="true"><span>Baixa</span><span>Média</span><span>Alta</span></div>
+                                <p class="prioridade-atual">Prioridade: <strong id="prioridade-atual">Média</strong></p>
+                            </div>
 
                         </div>
 
@@ -599,7 +628,7 @@
                 <!-- Pesquisa -->
 
                 <div class="campo-pesquisa">
-
+                    <div class="campo-pesquisa-controle">
                     <i class="bi bi-search"></i>
 
                     <input
@@ -607,6 +636,7 @@
                         id="pesquisarMateria"
                         placeholder="Pesquisar matéria ou assunto..."
                     >
+                    </div>
 
                 </div>
 
@@ -911,10 +941,29 @@
                 </table>
 
             </div>
+            <nav id="paginacao-materias" class="historico-paginacao" aria-label="Páginas das matérias cadastradas"></nav>
 
         </section>
 
+        <dialog class="materias-dialogo" id="dialogo-materias" aria-labelledby="dialogo-materias-titulo">
+            <div class="materias-dialogo-topo">
+                <h2 id="dialogo-materias-titulo">Todas as matérias</h2>
+                <button type="button" class="materias-dialogo-fechar" id="fechar-dialogo-materias">Fechar</button>
+            </div>
+            <div class="materias-dialogo-lista" id="dialogo-materias-lista"></div>
+        </dialog>
     </main>
+
+    <div class="notificacao-materia" id="notificacao-materia" role="status" aria-live="polite" aria-atomic="true">
+        <div class="notificacao-materia-conteudo" hidden>
+            <span class="t-success-check" data-state="out" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
+                    <path d="M10 25 L20 35 L39 14" pathLength="20" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <span id="notificacao-materia-texto"></span>
+        </div>
+    </div>
 
 
     <!-- =====================================================
@@ -924,6 +973,8 @@
     ====================================================== -->
 
     <script src="static/js/materias.js"></script>
+    <script src="{{ url_for('static', filename='js/filtros-materias.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/concursos.js') }}"></script>
 
 </body>
 

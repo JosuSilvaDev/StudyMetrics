@@ -38,6 +38,31 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(len(dados["grafico_horas"]), 30)
         self.assertEqual(dados["proximas_revisoes"], [])
 
+    def test_historico_paginado_inclui_sessoes_mais_antigas(self):
+        hoje = datetime.now().date()
+        for _ in range(53):
+            self.registrar_sessao(hoje, 60, 0, 0)
+
+        primeira = self.client.get("/api/sessoes?pagina=1").get_json()
+        ultima = self.client.get("/api/sessoes?pagina=11").get_json()
+        self.assertEqual(primeira["total"], 53)
+        self.assertEqual(len(primeira["sessoes"]), 5)
+        self.assertEqual(len(ultima["sessoes"]), 3)
+        self.assertGreater(primeira["sessoes"][-1]["id"], ultima["sessoes"][0]["id"])
+        self.assertEqual(self.client.get("/api/sessoes?pagina=0").status_code, 400)
+        self.assertEqual(len(self.client.get("/api/sessoes").get_json()), 50)
+
+    def test_anotacoes_calendario_sao_salvas_editadas_e_removidas(self):
+        url = "/api/calendario-anotacoes/2026-12-06"
+        self.assertEqual(self.client.put(url, json={"texto": "Português\nDireito"}).status_code, 200)
+        self.assertEqual(self.client.get("/api/calendario-anotacoes").get_json()["2026-12-06"], "Português\nDireito")
+        self.client.put(url, json={"texto": "Matemática"})
+        self.assertEqual(self.client.get("/api/calendario-anotacoes").get_json()["2026-12-06"], "Matemática")
+        self.client.put(url, json={"texto": "  "})
+        self.assertNotIn("2026-12-06", self.client.get("/api/calendario-anotacoes").get_json())
+        self.assertEqual(self.client.put("/api/calendario-anotacoes/2026-02-30", json={"texto": "x"}).status_code, 400)
+        self.assertEqual(self.client.put(url, json={"texto": "x" * 2001}).status_code, 400)
+
     def test_paginas_principais_compartilham_menu_e_estilos(self):
         paginas = ("/", "/materias.html", "/sessao.html", "/historico-estudos",
                    "/caderno_de_questos.html", "/revisao.html", "/perfil.html",
@@ -50,6 +75,12 @@ class DashboardTest(unittest.TestCase):
                 self.assertEqual(html.count('class="sidebar"'), 1)
                 self.assertIn('css/tema.css', html)
                 self.assertIn('menu-item ativo', html)
+                self.assertIn('js/tema.js', html)
+                self.assertIn('data-alternar-tema', html)
+                self.assertIn('aria-current="page"', html)
+                self.assertIn('href="#conteudo-principal"', html)
+                self.assertIn('id="conteudo-principal"', html)
+                self.assertIn('marca-studymetrics', html)
         for css in ("tema.css", "caderno.css", "revisao_questoes.css"):
             resposta_css = self.client.get('/static/css/' + css)
             self.assertEqual(resposta_css.status_code, 200)
@@ -57,6 +88,11 @@ class DashboardTest(unittest.TestCase):
         resposta = self.client.get('/revisao_questoes.html')
         self.assertEqual(resposta.status_code, 200)
         self.assertIn('css/tema.css', resposta.get_data(as_text=True))
+        self.assertIn('data-alternar-tema', resposta.get_data(as_text=True))
+        self.assertIn('marca-studymetrics', resposta.get_data(as_text=True))
+        imagem = self.client.get('/static/img/Logo StudyMetrics minimalista com livro e métricas.png')
+        self.assertEqual(imagem.status_code, 200)
+        imagem.close()
 
     def test_elementos_usados_pelo_javascript_existem_na_pagina(self):
         class Ids(HTMLParser):
