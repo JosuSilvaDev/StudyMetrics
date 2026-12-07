@@ -6,19 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sessão de estudo | StudyMetrics</title>
     <link rel="stylesheet" href="static/css/style.css">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/rede.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Monoton&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"> 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/rede.png') }}">
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
 </head>
 <body>
 
-<!-- ================= MENU LATERAL ================= -->
-<!-- ================= MENU LATERAL ================= -->
-<!-- ================= MENU LATERAL ================= -->
 {% include '_sidebar.html' %}
 
 <!-- ================= CONTEÚDO PRINCIPAL ================= -->
@@ -58,7 +55,7 @@
             <div class="acoes-calendario">
                 <div class="controle-mes-premium">
                     <button type="button" id="mes_anterior">‹</button>
-                    <h3 id="mes_ano"></h3>
+                    <h3 id="mes_ano">Setembro 2026</h3>
                     <button type="button" id="proximo_mes">›</button>
                 </div>
 
@@ -68,7 +65,7 @@
                     class="toggle-calendario"
                     title="Mostrar somente a semana"
                 >
-                    <span id="icone_toggle">-</span>
+                    <span id="icone_toggle">⌃</span>
                 </button>
             </div>
         </div>
@@ -116,43 +113,27 @@
 
                     <div class="campo">
                         <label for="assunto_sessao">Assunto</label>
-                        
-
-                            <input
-                                type="text"
-                                id="assunto_sessao"
-                                list="lista_assuntos"
-                                placeholder="Ex: Crase"
-                                required
-                            >
-                            <datalist id="lista_assuntos"></datalist>
-
-
+                        <input
+                            type="text"
+                            id="assunto_sessao"
+                            list="lista_assuntos"
+                            placeholder="Ex: Crase"
+                            required
+                        >
+                        <datalist id="lista_assuntos"></datalist>
                     </div>
 
                     <p class="titulo-meta">Tempo planejado</p>
 
-                    <div class="tempo-grid">
-                        <div class="campo">
-                            <label for="horas_planejadas">Horas</label>
-                            <input
-                                type="number"
-                                id="horas_planejadas"
-                                min="0"
-                                placeholder="1"
-                            >
-                        </div>
-
-                        <div class="campo">
-                            <label for="minutos_planejados">Minutos</label>
-                            <input
-                                type="number"
-                                id="minutos_planejados"
-                                min="0"
-                                max="59"
-                                placeholder="30"
-                            >
-                        </div>
+                    <div class="seletor-tempo">
+                        <button type="button" class="seletor-tempo-abrir" id="abrir_seletor_tempo" aria-haspopup="dialog">
+                            <i class="bi bi-clock" aria-hidden="true"></i>
+                            <span id="tempo_planejado_exibido">00:00</span>
+                            <span class="seletor-tempo-dica">Definir tempo</span>
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </button>
+                        <input type="hidden" id="horas_planejadas" value="0">
+                        <input type="hidden" id="minutos_planejados" value="0">
                     </div>
 
                     <div class="campo">
@@ -338,17 +319,23 @@
          HISTÓRICO DE SESSÕES
     ========================= -->
     <section class="card-historico-sessoes">
+        <details class="historico-recolhivel" id="historico_recolhivel" open>
+        <summary class="titulo-historico">
+            <div>
+                <h2 class="historico-titulo">Histórico de sessões</h2>
+                <span class="historico-descricao">Acompanhe sua evolução ao longo dos estudos.</span>
+            </div>
+            <span class="historico-controle">
+                <span class="historico-minimizar">Minimizar</span>
+                <span class="historico-mostrar">Mostrar</span>
+                <i class="bi bi-chevron-up" aria-hidden="true"></i>
+            </span>
+        </summary>
 
-        <div class="titulo-historico">
-            <h2>Histórico de sessões</h2>
-            <p>Acompanhe sua evolução ao longo dos estudos.</p>
-        </div>
-
+        <div class="historico-conteudo">
         <div class="tabela-responsiva">
 
             <table class="tabela-sessoes">
-
-                
 
                 <thead>
                     <tr>
@@ -361,18 +348,43 @@
                         <th>Desempenho</th>
                         <th>Ações</th>
                     </tr>
-                </thead>                
+                </thead>
 
                 <tbody id="historico_sessoes">
-                    <!-- As linhas da tabela serão preenchidas dinamicamente pelo JavaScript -->
+                    <tr><td colspan="8">Carregando sessões...</td></tr>
+                </tbody>
 
             </table>
 
         </div>
-
+        <nav id="paginacao_sessoes" class="historico-paginacao" aria-label="Páginas do histórico de sessões"></nav>
+        </div>
+        </details>
     </section>
 
 </main>
+
+<dialog id="seletor_tempo" class="tempo-modal" aria-labelledby="titulo_seletor_tempo">
+    <button type="button" class="tempo-fechar" id="fechar_seletor_tempo" aria-label="Fechar">&times;</button>
+    <h2 id="titulo_seletor_tempo">Definir tempo</h2>
+    <p>Deslize ou use os botões para ajustar.</p>
+    <div class="tempo-relogio">
+        <div class="tempo-coluna" data-unidade="horas">
+            <span>Horas</span>
+            <button type="button" data-passo="1" aria-label="Aumentar horas">+</button>
+            <div class="tempo-roda" tabindex="0" role="spinbutton" aria-label="Horas" aria-valuemin="0" aria-valuemax="99" aria-valuenow="0"><span class="tempo-anterior" aria-hidden="true">99</span><strong>00</strong><span class="tempo-proximo" aria-hidden="true">01</span></div>
+            <button type="button" data-passo="-1" aria-label="Diminuir horas">−</button>
+        </div>
+        <span class="tempo-separador" aria-hidden="true">:</span>
+        <div class="tempo-coluna" data-unidade="minutos">
+            <span>Minutos</span>
+            <button type="button" data-passo="1" aria-label="Aumentar minutos">+</button>
+            <div class="tempo-roda" tabindex="0" role="spinbutton" aria-label="Minutos" aria-valuemin="0" aria-valuemax="59" aria-valuenow="0"><span class="tempo-anterior" aria-hidden="true">59</span><strong>00</strong><span class="tempo-proximo" aria-hidden="true">01</span></div>
+            <button type="button" data-passo="-1" aria-label="Diminuir minutos">−</button>
+        </div>
+    </div>
+    <button type="button" class="btn-principal tempo-iniciar" id="iniciar_pelo_relogio">Iniciar sessão</button>
+</dialog>
 
 <!-- =========================
      JAVASCRIPT

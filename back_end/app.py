@@ -356,10 +356,19 @@ def api_calendario_estudos():
 
 @app.route("/api/sessoes", methods=["GET"])
 def listar_sessoes():
+    pagina_texto = request.args.get("pagina")
+    if pagina_texto is not None:
+        try:
+            pagina = int(pagina_texto)
+            if pagina < 1:
+                raise ValueError
+        except ValueError:
+            return jsonify({"erro": "Página inválida."}), 400
+
     conn = get_db()
 
     try:
-        sessoes = conn.execute("""
+        consulta = """
             SELECT
                 id,
                 materia,
@@ -373,11 +382,17 @@ def listar_sessoes():
                 criado_em
             FROM sessoes
             ORDER BY id DESC
-            LIMIT 50
-        """).fetchall()
+        """
+        if pagina_texto is not None:
+            total = conn.execute("SELECT COUNT(*) FROM sessoes").fetchone()[0]
+            sessoes = conn.execute(consulta + " LIMIT 10 OFFSET ?", ((pagina - 1) * 10,)).fetchall()
+        else:
+            sessoes = conn.execute(consulta + " LIMIT 50").fetchall()
     finally:
         conn.close()
 
+    if pagina_texto is not None:
+        return jsonify({"sessoes": [dict(sessao) for sessao in sessoes], "total": total})
     return jsonify([dict(sessao) for sessao in sessoes])
 
 

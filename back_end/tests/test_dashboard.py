@@ -38,6 +38,20 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(len(dados["grafico_horas"]), 30)
         self.assertEqual(dados["proximas_revisoes"], [])
 
+    def test_historico_paginado_inclui_sessoes_mais_antigas(self):
+        hoje = datetime.now().date()
+        for _ in range(53):
+            self.registrar_sessao(hoje, 60, 0, 0)
+
+        primeira = self.client.get("/api/sessoes?pagina=1").get_json()
+        ultima = self.client.get("/api/sessoes?pagina=6").get_json()
+        self.assertEqual(primeira["total"], 53)
+        self.assertEqual(len(primeira["sessoes"]), 10)
+        self.assertEqual(len(ultima["sessoes"]), 3)
+        self.assertGreater(primeira["sessoes"][-1]["id"], ultima["sessoes"][0]["id"])
+        self.assertEqual(self.client.get("/api/sessoes?pagina=0").status_code, 400)
+        self.assertEqual(len(self.client.get("/api/sessoes").get_json()), 50)
+
     def test_paginas_principais_compartilham_menu_e_estilos(self):
         paginas = ("/", "/materias.html", "/sessao.html", "/historico-estudos",
                    "/caderno_de_questos.html", "/revisao.html", "/perfil.html",

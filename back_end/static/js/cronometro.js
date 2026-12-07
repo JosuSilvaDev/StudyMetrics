@@ -17,6 +17,72 @@ const inputAssunto = document.getElementById("assunto_sessao");
 const listaAssuntos = document.getElementById("lista_assuntos");
 const inputHoras = document.getElementById("horas_planejadas");
 const inputMinutos = document.getElementById("minutos_planejados");
+const seletorTempo = document.getElementById("seletor_tempo");
+const tempoPlanejadoExibido = document.getElementById("tempo_planejado_exibido");
+
+function atualizarTempoPlanejado() {
+    const horas = inputHoras.value || "0";
+    const minutos = inputMinutos.value || "0";
+    tempoPlanejadoExibido.textContent =
+        horas.padStart(2, "0") + ":" + minutos.padStart(2, "0");
+    document.querySelectorAll(".tempo-coluna").forEach(coluna => {
+        const input = coluna.dataset.unidade === "horas" ? inputHoras : inputMinutos;
+        const limite = coluna.dataset.unidade === "horas" ? 100 : 60;
+        const valor = Number(input.value) || 0;
+        const formatarValor = numero => String(numero).padStart(2, "0");
+        coluna.querySelector("strong").textContent = formatarValor(valor);
+        coluna.querySelector(".tempo-anterior").textContent = formatarValor((valor - 1 + limite) % limite);
+        coluna.querySelector(".tempo-proximo").textContent = formatarValor((valor + 1) % limite);
+        coluna.querySelector(".tempo-roda").setAttribute("aria-valuenow", valor);
+    });
+}
+
+document.getElementById("abrir_seletor_tempo").addEventListener("click", () => {
+    atualizarTempoPlanejado();
+    seletorTempo.showModal();
+});
+document.getElementById("fechar_seletor_tempo").addEventListener("click", () => seletorTempo.close());
+document.getElementById("iniciar_pelo_relogio").addEventListener("click", () => {
+    if (!formPlanejamento.checkValidity()) {
+        seletorTempo.close();
+        formPlanejamento.reportValidity();
+        return;
+    }
+    formPlanejamento.requestSubmit();
+});
+
+document.querySelectorAll(".tempo-coluna").forEach(coluna => {
+    const input = coluna.dataset.unidade === "horas" ? inputHoras : inputMinutos;
+    const limite = coluna.dataset.unidade === "horas" ? 100 : 60;
+    const roda = coluna.querySelector(".tempo-roda");
+    const mudar = passo => {
+        input.value = (Number(input.value) + passo + limite) % limite;
+        atualizarTempoPlanejado();
+    };
+    coluna.querySelectorAll("[data-passo]").forEach(botao => {
+        botao.addEventListener("click", () => mudar(Number(botao.dataset.passo)));
+    });
+    roda.addEventListener("wheel", evento => {
+        evento.preventDefault();
+        if (evento.deltaY) mudar(evento.deltaY > 0 ? 1 : -1);
+    }, { passive: false });
+    roda.addEventListener("keydown", evento => {
+        if (evento.key === "ArrowUp" || evento.key === "ArrowDown") {
+            evento.preventDefault();
+            mudar(evento.key === "ArrowUp" ? 1 : -1);
+        }
+    });
+    let inicioToque = null;
+    roda.addEventListener("touchstart", evento => { inicioToque = evento.touches[0].clientY; }, { passive: true });
+    roda.addEventListener("touchmove", evento => {
+        if (inicioToque === null) return;
+        evento.preventDefault();
+        const atual = evento.touches[0].clientY;
+        const passos = Math.trunc((inicioToque - atual) / 30);
+        if (passos) { mudar(passos); inicioToque -= passos * 30; }
+    }, { passive: false });
+    roda.addEventListener("touchend", () => { inicioToque = null; });
+});
 const inputMeta = document.getElementById("meta_questoes");
  
 const telaCronometro = document.getElementById("cronometro");
@@ -280,6 +346,7 @@ function preencherPlanejamento(dados) {
     inputAssunto.value = dados.assunto;
     inputHoras.value = dados.horas || "";
     inputMinutos.value = dados.minutos || "";
+    atualizarTempoPlanejado();
     inputMeta.value = dados.meta || "";
 }
  
@@ -379,6 +446,7 @@ formPlanejamento.addEventListener("submit", function (evento) {
  
     prepararAudio();
  
+    if (seletorTempo.open) seletorTempo.close();
     const horas = Number(inputHoras.value) || 0;
     const minutos = Number(inputMinutos.value) || 0;
  
@@ -486,6 +554,8 @@ formResultado.addEventListener("submit", async function (evento) {
  
     formResultado.reset();
     formPlanejamento.reset();
+    atualizarTempoPlanejado();
+    if (seletorTempo.open) seletorTempo.close();
     secaoResultado.classList.add("oculto");
  
     sessaoFinalizada = null;
@@ -507,6 +577,36 @@ formResultado.addEventListener("submit", async function (evento) {
 // =========================
 // HISTÓRICO DE SESSÕES
 // =========================
+const historicoRecolhivel = document.getElementById("historico_recolhivel");
+const conteudoHistorico = historicoRecolhivel.querySelector(".historico-conteudo");
+let paginaHistorico = 1;
+let historicoAberto = historicoRecolhivel.open;
+let animacaoHistorico = null;
+
+historicoRecolhivel.querySelector("summary").addEventListener("click", evento => {
+    evento.preventDefault();
+    const alturaAtual = historicoRecolhivel.open ? conteudoHistorico.getBoundingClientRect().height : 0;
+    if (animacaoHistorico) animacaoHistorico.cancel();
+    historicoAberto = !historicoAberto;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !conteudoHistorico.animate) {
+        historicoRecolhivel.open = historicoAberto;
+        return;
+    }
+
+    historicoRecolhivel.open = true;
+    const alturaFinal = historicoAberto ? conteudoHistorico.scrollHeight : 0;
+    animacaoHistorico = conteudoHistorico.animate(
+        [{ height: `${alturaAtual}px`, opacity: alturaAtual ? 1 : 0 },
+         { height: `${alturaFinal}px`, opacity: historicoAberto ? 1 : 0 }],
+        { duration: 350, easing: "ease-in-out" }
+    );
+    animacaoHistorico.onfinish = () => {
+        historicoRecolhivel.open = historicoAberto;
+        animacaoHistorico = null;
+    };
+});
+
 function escapar(texto) {
     const div = document.createElement("div");
     div.textContent = texto ?? "";
@@ -537,8 +637,33 @@ async function carregarHistorico() {
     }
 
     try {
-        const resposta = await fetch("/api/sessoes");
-        const sessoes = await resposta.json();
+        const resposta = await fetch(`/api/sessoes?pagina=${paginaHistorico}`);
+        if (!resposta.ok) {
+            throw new Error("Não foi possível carregar as sessões.");
+        }
+        const dados = await resposta.json();
+        const totalPaginas = Math.ceil(dados.total / 10);
+        if (paginaHistorico > Math.max(1, totalPaginas)) {
+            paginaHistorico = Math.max(1, totalPaginas);
+            return carregarHistorico();
+        }
+        const sessoes = dados.sessoes;
+        const paginacao = document.getElementById("paginacao_sessoes");
+        paginacao.replaceChildren();
+        if (totalPaginas > 1) {
+            for (let numero = 1; numero <= totalPaginas; numero++) {
+                const botao = document.createElement("button");
+                botao.type = "button";
+                botao.textContent = numero;
+                botao.setAttribute("aria-label", `Página ${numero}`);
+                if (numero === paginaHistorico) botao.setAttribute("aria-current", "page");
+                botao.addEventListener("click", () => {
+                    paginaHistorico = numero;
+                    carregarHistorico();
+                });
+                paginacao.appendChild(botao);
+            }
+        }
 
         if (sessoes.length === 0) {
             corpo.innerHTML =
@@ -588,6 +713,8 @@ async function carregarHistorico() {
 
     } catch (erro) {
         console.error("Erro ao carregar histórico:", erro);
+        corpo.innerHTML = '<tr><td colspan="8">Não foi possível carregar as sessões.</td></tr>';
+        document.getElementById("paginacao_sessoes").replaceChildren();
     }
 }
 
