@@ -22,11 +22,11 @@
 
 
     <!-- CSS LOGO DO NAVEGADOR -->
-    <link   rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/Logo StudyMetrics minimalista com livro e métricas.png  ') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
 
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/caderno.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css', v='20261210-5') }}">
 </head>
 
 
@@ -44,7 +44,7 @@
 
             <div>
                 <span class="pagina-tag">
-                    <i class="bi bi-lightbulb-fill"></i>
+                    <i class="bi bi-lightbulb" aria-hidden="true"></i>
                     APRENDER COM OS ERROS
                 </span>
 
@@ -67,7 +67,7 @@
 
             <article class="card-resumo">
                 <div class="resumo-icone">
-                    <i class="bi bi-x-circle-fill"></i>
+                    <i class="bi bi-journal-x" aria-hidden="true"></i>
                 </div>
 
                 <div>
@@ -78,7 +78,7 @@
 
             <article class="card-resumo">
                 <div class="resumo-icone">
-                    <i class="bi bi-arrow-repeat"></i>
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
                 </div>
 
                 <div>
@@ -89,7 +89,7 @@
 
             <article class="card-resumo">
                 <div class="resumo-icone">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
                 </div>
 
                 <div>
@@ -120,41 +120,31 @@
                     </div>
                 </div>
 
-                <form id="form_erro">
-
-
-
-                    <div class="campo">
-                        <label for="resposta_correta" id="rotulo_gabarito">Gabarito</label>
-
-                        <input
-                            type="text"
-                            id="resposta_correta"
-                            name="resposta_correta"
-                            placeholder="Ex: Alternativa C"
-                            required
-                        >
-
-                        <fieldset id="gabarito_ce" hidden disabled>
-                            <legend>Gabarito</legend>
-
-                            <label>
-                                <input type="checkbox" value="Certo">
-                                Certo
-                            </label>
-
-                            <label>
-                                <input type="checkbox" value="Errado">
-                                Errado
-                            </label>
-                        </fieldset>
+                <dialog id="confirmacao_salvo" class="confirmacao-salvo" aria-labelledby="titulo_confirmacao_salvo">
+                    <div id="aviso_salvo" class="aviso-salvo t-resize">
+                        <div class="aviso-salvo-conteudo">
+                            <i class="bi bi-check-circle" aria-hidden="true"></i>
+                            <h2 id="titulo_confirmacao_salvo">Questão salva com sucesso!</h2>
+                            <p>A questão foi adicionada ao seu Caderno de Erros.</p>
+                            <button type="button" id="fechar_confirmacao_salvo" class="btn-salvar-erro">Continuar</button>
+                        </div>
                     </div>
+                </dialog>
 
+                <fieldset class="escolha-questao" id="tipo_questao">
+                    <legend>Tipo de questão</legend>
+                    <div class="opcoes-questao">
+                        <label class="motivo-card"><input type="radio" name="tipo_questao" value="mc" autocomplete="off"> Múltipla escolha</label>
+                        <label class="motivo-card"><input type="radio" name="tipo_questao" value="ce" autocomplete="off"> Certo ou Errado</label>
+                    </div>
+                </fieldset>
+
+                <form id="form_erro" hidden>
                     <!-- ENUNCIADO -->
                     <div class="campo">
                         <label for="questao">
                             <i class="bi bi-file-earmark-text"></i>
-                            Enunciado da questão
+                            <span id="rotulo_enunciado">Enunciado da questão</span>
                         </label>
 
                         <textarea
@@ -167,47 +157,61 @@
                     </div>
 
 
-                    <!-- ALTERNATIVAS (cole e o sistema separa) -->
-                    <div class="campo">
+                    <fieldset class="campo escolha-questao" id="campos_multipla_escolha" hidden disabled>
                         <label for="alternativas_colar">
                             <i class="bi bi-list-ol"></i>
-                            Alternativas ou afirmações
+                            Alternativas
                         </label>
 
                         <textarea
                             id="alternativas_colar"
                             rows="5"
-                            placeholder="Cole aqui: A) ... B) ... C) ... ou as afirmações de V ou F"
+                            placeholder="Cole aqui: A) ... B) ... C) ..."
+                            required
                         ></textarea>
 
-                        <div class="linha-separar">
-                            <button type="button" id="btn_separar" class="btn-salvar-erro">
-                                <i class="bi bi-scissors"></i>
-                                Separar alternativas
-                            </button>
-                        </div>
+                        <fieldset class="escolha-questao campo-gabarito" aria-describedby="ajuda_gabarito_mc">
+                            <legend>Gabarito</legend>
+                            <div id="gabarito_mc" class="gabarito-opcoes"></div>
+                            <small id="aviso_gabarito_mc">Cole as alternativas para escolher uma letra.</small>
+                            <small id="ajuda_gabarito_mc">Selecione a alternativa correta conforme o gabarito oficial.</small>
+                        </fieldset>
+                    </fieldset>
 
-                        <div id="area_alternativas" hidden>
-                            <label class="titulo-motivos" style="margin-top:14px;display:block">
-                                <i class="bi bi-check2-circle"></i>
-                                Marque a resposta correta
+                    <fieldset class="campo escolha-questao" id="gabarito_ce" hidden disabled>
+                        <legend>Gabarito</legend>
+                        <small>Selecione a resposta correta conforme o gabarito oficial.</small>
+                        <div class="opcoes-questao">
+                            <label class="motivo-card">
+                                <input type="radio" name="gabarito_ce" value="Certo" required>
+                                Certo
                             </label>
-                            <div class="lista-alternativas" id="lista_alternativas"></div>
+                            <label class="motivo-card">
+                                <input type="radio" name="gabarito_ce" value="Errado" required>
+                                Errado
+                            </label>
                         </div>
-                    </div>
+                    </fieldset>
 
                     <!-- MATÉRIA + ASSUNTO -->
                     <div class="campos-duplos">
 
                         <div class="campo">
-                            <label for="disciplina">
+                            <label for="busca_disciplina">
                                 <i class="bi bi-book"></i>
                                 Matéria
                             </label>
 
-                            <select name="disciplina" id="disciplina" required>
+                            <select name="disciplina" id="disciplina" hidden>
                                 <option value="">Selecione uma matéria</option>
                             </select>
+                            <div class="assunto-seletor">
+                                <input type="text" id="busca_disciplina" role="combobox"
+                                    aria-autocomplete="list" aria-controls="lista_disciplinas"
+                                    aria-expanded="false" autocomplete="off"
+                                    placeholder="Selecione uma matéria" required>
+                                <div id="lista_disciplinas" class="assunto-sugestoes" role="listbox" aria-label="Sugestões de matéria" hidden></div>
+                            </div>
                         </div>
 
                         <div class="campo">
@@ -216,15 +220,21 @@
                                 Assunto
                             </label>
 
-                            <input
-                                type="text"
-                                name="assunto"
-                                id="assunto"
-                                list="lista_assuntos"
-                                placeholder="Ex: Crase"
-                                required
-                            >
-                            <datalist id="lista_assuntos"></datalist>
+                            <div class="assunto-seletor">
+                                <input
+                                    type="text"
+                                    name="assunto"
+                                    id="assunto"
+                                    role="combobox"
+                                    aria-autocomplete="list"
+                                    aria-controls="lista_assuntos"
+                                    aria-expanded="false"
+                                    autocomplete="off"
+                                    placeholder="Ex: Crase"
+                                    required
+                                >
+                                <div id="lista_assuntos" class="assunto-sugestoes" role="listbox" aria-label="Sugestões de assunto" hidden></div>
+                            </div>
                         </div>
 
                     </div>
@@ -247,7 +257,7 @@
                                     required
                                 >
 
-                                <i class="bi bi-question-circle emoji-motivo"></i>
+                                <i class="bi bi-question-circle emoji-motivo" aria-hidden="true"></i>
 
                                 <span>Não sabia</span>
                             </label>
@@ -259,7 +269,7 @@
                                     value="esqueci"
                                 >
 
-                                <i class="bi bi-clock-history emoji-motivo"></i>
+                                <i class="bi bi-clock-history emoji-motivo" aria-hidden="true"></i>
 
                                 <span>Esqueci</span>
                             </label>
@@ -271,7 +281,7 @@
                                     value="interpretacao"
                                 >
 
-                                <i class="bi bi-book-half emoji-motivo"></i>
+                                <i class="bi bi-chat-left-text emoji-motivo" aria-hidden="true"></i>
 
                                 <span>Interpretação</span>
                             </label>
@@ -283,7 +293,7 @@
                                     value="desatencao"
                                 >
 
-                                <i class="bi bi-eye emoji-motivo"></i>
+                                <i class="bi bi-eye emoji-motivo" aria-hidden="true"></i>
 
                                 <span>Desatenção</span>
                             </label>
@@ -295,7 +305,7 @@
                                     value="confusao"
                                 >
 
-                                <i class="bi bi-shuffle emoji-motivo"></i>
+                                <i class="bi bi-shuffle emoji-motivo" aria-hidden="true"></i>
 
                                 <span>Confusão</span>
                             </label>
@@ -307,7 +317,7 @@
                                     value="calculo"
                                 >
 
-                                <i class="bi bi-calculator emoji-motivo"></i>
+                                <i class="bi bi-calculator emoji-motivo" aria-hidden="true"></i>
 
                                 <span>Erro de cálculo</span>
                             </label>
@@ -319,35 +329,12 @@
                                     value="chute"
                                 >
 
-                                <i class="bi bi-dice-5 emoji-motivo"></i>
+                                <i class="bi bi-dice-5 emoji-motivo" aria-hidden="true"></i>
 
                                 <span>Chute</span>
                             </label>
 
                         </div>
-                    </div>
-
-                    <!-- RESPOSTA CORRETA -->
-                    <div class="campo">
-
-                        <label for="resposta_correta">
-                            <i class="bi bi-check-circle-fill"></i>
-                            Resposta correta
-                        </label>
-
-                        <input
-                            type="text"
-                            name="resposta_correta"
-                            id="resposta_correta"
-                            placeholder="Ex: Alternativa C"
-                            required
-                        >
-                        <select id="resposta_certo_errado" aria-label="Resposta correta" hidden disabled>
-                            <option value="">Selecione a resposta correta</option>
-                            <option value="Certo">Certo</option>
-                            <option value="Errado">Errado</option>
-                        </select>
-
                     </div>
 
                     <!-- OBSERVAÇÃO -->
@@ -392,7 +379,7 @@
 
                     <!-- SALVAR -->
                     <button type="submit" class="btn-salvar-erro">
-                        <i class="bi bi-floppy-fill"></i>
+                        <i class="bi bi-floppy" aria-hidden="true"></i>
                         Salvar erro
                     </button>
 
@@ -434,6 +421,16 @@
 
             </div>
 
+            <div class="campo filtro-historico-erros">
+                <label for="busca_erros">Filtrar questões</label>
+                <div class="busca-erros-campo">
+                    <input type="search" id="busca_erros" placeholder="Buscar por matéria, assunto ou questão" autocomplete="off">
+                    <button type="button" id="limpar_busca_erros" class="limpar-busca-erros" aria-label="Limpar busca" hidden>
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+
             <div class="tabela-responsiva">
 
                 <table class="tabela-erros">
@@ -456,6 +453,9 @@
 
             </div>
 
+            <p id="contagem_erros" class="contagem-erros" role="status" aria-live="polite"></p>
+            <nav id="paginacao_erros" class="historico-paginacao" aria-label="Páginas de erros registrados"></nav>
+
         </section>
 
         <!-- ================= MOTIVOS MAIS FREQUENTES ================= -->
@@ -472,7 +472,7 @@
                     </h2>
 
                     <p>
-                        Entenda o que mais está prejudicando seu desempenho.
+                        Compare os motivos mais frequentes e veja sua participação no total de erros.
                     </p>
                 </div>
 
@@ -487,7 +487,7 @@
     </main>
 
     <!-- ================= JAVASCRIPT ================= -->
-    <script src="static/js/caderno_de_erro.js"></script>
+    <script src="{{ url_for('static', filename='js/caderno_de_erro.js') }}"></script>
 
 
 

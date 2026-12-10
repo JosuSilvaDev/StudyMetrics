@@ -373,9 +373,7 @@ function iniciarEdicao(materia) {
 }
 
 async function excluirMateria(materia) {
-    const certeza = confirm(
-        'Excluir a matéria "' + materia.nome + '" (' + materia.assunto + ')?'
-    );
+    const certeza = await window.StudyMetricsAvisos.confirmar({ titulo: 'Excluir matéria?', mensagem: `Excluir "${materia.nome}" (${materia.assunto})?`, acao: 'Excluir' });
 
     if (!certeza) {
         return;
@@ -388,7 +386,7 @@ async function excluirMateria(materia) {
     const resultado = await resposta.json();
 
     if (!resposta.ok) {
-        alert(resultado.erro);
+        window.StudyMetricsAvisos.mostrar({ tipo: 'erro', titulo: 'Não foi possível excluir', mensagem: resultado.erro });
         return;
     }
 

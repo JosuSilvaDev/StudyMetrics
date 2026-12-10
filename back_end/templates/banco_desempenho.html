@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desempenho | Banco de Questões</title>
+  <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css', v='20261210-5') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/banco_desempenho.css', v='20261210-3') }}">
+</head>
+<body>
+  {% include '_sidebar.html' %}
+  <main class="conteudo desempenho-banco" id="conteudo-principal">
+    <header class="desempenho-topo">
+      <div><span class="desempenho-etiqueta">BANCO DE QUESTÕES</span><h1>Seu desempenho</h1><p>Acompanhe seus resultados e descubra o que merece mais atenção.</p></div>
+      <a href="{{ url_for('pagina_banco_questoes') }}" class="desempenho-voltar"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar às questões</a>
+    </header>
+    <p class="desempenho-nota">Resultados da última resposta de cada questão, salvos neste navegador.</p>
+    <p id="desempenho-erro" class="desempenho-erro" role="alert" hidden></p>
+    <div id="desempenho-conteudo" hidden>
+      <section class="desempenho-resumo" aria-label="Resumo das respostas">
+        <button type="button" class="resumo-card" data-detalhe="todas"><span>Questões respondidas</span><strong id="resumo-respondidas">0</strong><small>Ver todas no histórico <i class="bi bi-arrow-right" aria-hidden="true"></i></small></button>
+        <button type="button" class="resumo-card" data-detalhe="acertos"><span>Acertos</span><strong id="resumo-acertos">0</strong><small>Ver respostas corretas <i class="bi bi-arrow-right" aria-hidden="true"></i></small></button>
+        <button type="button" class="resumo-card" data-detalhe="erros"><span>Erros</span><strong id="resumo-erros">0</strong><small>Ver respostas incorretas <i class="bi bi-arrow-right" aria-hidden="true"></i></small></button>
+        <button type="button" class="resumo-card" data-detalhe="aproveitamento"><span>Aproveitamento</span><strong id="resumo-taxa">—</strong><small>Ver gráfico de resultados <i class="bi bi-arrow-right" aria-hidden="true"></i></small></button>
+      </section>
+      <div class="desempenho-analises">
+      <section class="desempenho-painel desempenho-grafico" aria-labelledby="titulo-grafico">
+        <div class="desempenho-cabecalho"><span class="desempenho-etiqueta">RESULTADOS</span><h2 id="titulo-grafico" tabindex="-1">Acertos e erros</h2><p>Última resposta de cada questão.</p></div>
+        <div class="grafico-conteudo">
+          <div id="grafico-rosca" class="grafico-rosca" role="img" aria-label="Nenhuma questão respondida">
+            <div class="grafico-centro"><strong id="grafico-taxa">—</strong><span>de acertos</span></div>
+          </div>
+          <div class="grafico-legenda">
+            <div><span class="legenda-ponto legenda-acertos" aria-hidden="true"></span><span>Acertos</span><strong id="grafico-acertos">0</strong></div>
+            <div><span class="legenda-ponto legenda-erros" aria-hidden="true"></span><span>Erros</span><strong id="grafico-erros">0</strong></div>
+          </div>
+        </div>
+      </section>
+      <section class="desempenho-painel" aria-labelledby="titulo-materias">
+        <div class="desempenho-cabecalho"><div><span class="desempenho-etiqueta">ANÁLISE</span><h2 id="titulo-materias">Desempenho por matéria</h2><p>Compare seus acertos nas matérias que você já praticou.</p></div></div>
+        <p id="materias-vazio" class="desempenho-vazio" hidden>Responda a uma questão para começar a acompanhar suas matérias.</p>
+        <div id="desempenho-materias" class="desempenho-materias"></div>
+      </section>
+      </div>
+      <section class="desempenho-painel desempenho-painel-historico" aria-labelledby="titulo-historico">
+        <div class="desempenho-cabecalho"><div><span class="desempenho-etiqueta">HISTÓRICO</span><h2 id="titulo-historico" tabindex="-1">Respostas registradas</h2><p>Consulte a última resposta salva para cada questão.</p></div></div>
+        <div class="historico-filtro-ativo" id="historico-filtro-ativo" hidden><span id="historico-filtro-texto"></span><button type="button" id="historico-limpar-filtro">Mostrar todas</button></div>
+        <label class="desempenho-busca">Buscar no histórico<input id="busca-historico" type="search" placeholder="Matéria ou trecho da questão"></label>
+        <p id="historico-vazio" class="desempenho-vazio" hidden>Nenhuma resposta encontrada.</p>
+        <ul id="desempenho-historico" class="desempenho-historico"></ul>
+        <p id="historico-contagem" class="desempenho-contagem" aria-live="polite"></p>
+        <nav id="historico-paginacao" class="historico-paginacao" aria-label="Páginas do histórico"></nav>
+      </section>
+    </div>
+  </main>
+  <script src="{{ url_for('static', filename='js/banco_desempenho.js', v='20261210-3') }}"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-from flask import Flask, render_template, jsonify, request
+from flask import Flask, render_template, jsonify, request, send_file
 from datetime import datetime, timedelta, timezone
 import json
 import unicodedata
@@ -43,6 +43,41 @@ def pagina_sessao():
 @app.route("/caderno_de_questos.html")
 def pagina_caderno():
     return render_template("caderno_de_questos.html")
+
+@app.route("/banco-de-questoes")
+def pagina_banco_questoes():
+    return render_template("banco_de_questoes.html")
+
+@app.route("/banco-de-questoes/desempenho")
+def pagina_desempenho_banco():
+    return render_template("banco_desempenho.html")
+
+@app.route("/api/banco/questoes")
+def dados_banco_questoes():
+    return send_file(Path(app.root_path) / "templates" / "_banco_questoes.json", mimetype="application/json")
+
+@app.route("/api/banco/notificacoes", methods=["GET", "POST"])
+def notificar_erro_questao():
+    if request.method == "GET":
+        conn = get_db()
+        try:
+            itens = conn.execute("SELECT id, fonte, materia, questao, descricao, criado_em FROM notificacoes_questoes ORDER BY id DESC").fetchall()
+            return jsonify([dict(item) for item in itens])
+        finally:
+            conn.close()
+    dados = request.get_json(silent=True)
+    campos = ("fonte", "materia", "questao", "descricao")
+    if not isinstance(dados, dict) or any(not isinstance(dados.get(campo), str) or not dados[campo].strip() for campo in campos):
+        return jsonify({"erro": "Informe a questão e descreva o erro encontrado."}), 400
+    if any(len(dados[campo].strip()) > limite for campo, limite in (("fonte", 300), ("materia", 300), ("questao", 20000), ("descricao", 2000))):
+        return jsonify({"erro": "A descrição ou os dados da questão são muito longos."}), 400
+    conn = get_db()
+    try:
+        cursor = conn.execute("INSERT INTO notificacoes_questoes (fonte, materia, questao, descricao) VALUES (?, ?, ?, ?)", tuple(dados[campo].strip() for campo in campos))
+        conn.commit()
+        return jsonify({"id": cursor.lastrowid, "mensagem": "Notificação salva no banco local."}), 201
+    finally:
+        conn.close()
 
 
 
@@ -699,6 +734,20 @@ MOTIVOS_ERRO = {
 }
 
 
+def gabarito_multipla_escolha_valido(alternativas, resposta_correta):
+    return (
+        isinstance(alternativas, dict)
+        and 2 <= len(alternativas) <= 5
+        and resposta_correta in alternativas
+        and all(
+            letra in {"A", "B", "C", "D", "E"}
+            and isinstance(texto, str)
+            and texto.strip()
+            for letra, texto in alternativas.items()
+        )
+    )
+
+
 @app.route("/api/erros", methods=["GET"])
 def listar_erros():
     conn = get_db()
@@ -728,8 +777,12 @@ def listar_erros():
 def cadastrar_erro():
     dados = request.get_json(silent=True)
 
-    if not dados:
+    if not isinstance(dados, dict) or not dados:
         return jsonify({"erro": "Nenhum dado foi enviado."}), 400
+
+    campos_texto = ("questao", "materia", "assunto", "motivo", "resposta_correta", "observacao")
+    if any(dados.get(campo) is not None and not isinstance(dados[campo], str) for campo in campos_texto):
+        return jsonify({"erro": "Confira os dados do erro."}), 400
 
     questao = (dados.get("questao") or "").strip()
     materia = (dados.get("materia") or "").strip()
@@ -754,6 +807,19 @@ def cadastrar_erro():
     if not resposta_correta:
         return jsonify({"erro": "A resposta correta é obrigatória."}), 400
 
+    tipo = dados.get("tipo")
+    alternativas = None
+    if tipo == "mc":
+        opcoes = dados.get("alternativas")
+        if not gabarito_multipla_escolha_valido(opcoes, resposta_correta):
+            return jsonify({"erro": "Confira as alternativas e escolha o gabarito."}), 400
+        alternativas = json.dumps(opcoes, ensure_ascii=False)
+    elif tipo == "ce":
+        if resposta_correta not in ("Certo", "Errado"):
+            return jsonify({"erro": "Escolha Certo ou Errado como gabarito."}), 400
+    elif tipo is not None:
+        return jsonify({"erro": "Escolha um tipo de questão válido."}), 400
+
     conn = get_db()
 
     try:
@@ -765,9 +831,11 @@ def cadastrar_erro():
                 motivo,
                 resposta_correta,
                 observacao,
-                para_revisar
+                para_revisar,
+                tipo,
+                alternativas
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             questao,
             materia,
@@ -775,7 +843,9 @@ def cadastrar_erro():
             motivo,
             resposta_correta,
             observacao,
-            para_revisar
+            para_revisar,
+            tipo,
+            alternativas
         ))
 
         conn.commit()
@@ -830,9 +900,7 @@ def salvar_questao_banco():
     alternativas = dados.get("alternativas", {})
     correta = dados["resposta_correta"].strip()
     if tipo == "mc":
-        if (not isinstance(alternativas, dict) or not 2 <= len(alternativas) <= 5
-            or any(k not in "ABCDE" or len(k) != 1 or not isinstance(v, str) or not v.strip() for k, v in alternativas.items())
-            or correta not in alternativas):
+        if not gabarito_multipla_escolha_valido(alternativas, correta):
             return jsonify({"erro": "Alternativas ou gabarito invalidos."}), 400
     elif tipo != "ce" or correta not in ("Certo", "Errado"):
         return jsonify({"erro": "Tipo ou gabarito invalido."}), 400

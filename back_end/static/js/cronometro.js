@@ -13,6 +13,8 @@ const CHAVE_ESTADO = "studymetrics-sessao-em-andamento";
 // =========================
 const formPlanejamento = document.getElementById("form_planejamento");
 const selectMateria = document.getElementById("materia_sessao");
+const buscaMateria = document.getElementById("busca_materia_sessao");
+const sugestoesMateria = document.getElementById("sugestoes_materia_sessao");
 const inputAssunto = document.getElementById("assunto_sessao");
 const listaAssuntos = document.getElementById("lista_assuntos");
 const inputHoras = document.getElementById("horas_planejadas");
@@ -87,6 +89,34 @@ const inputMeta = document.getElementById("meta_questoes");
  
 const telaCronometro = document.getElementById("cronometro");
 const statusCronometro = document.getElementById("status_cronometro");
+const detalhesCronometro = document.getElementById("detalhes_cronometro");
+const alternarDetalhesCronometro = document.getElementById("alternar_detalhes_cronometro");
+let temporizadorDetalhes = null;
+let quadroDetalhes = null;
+
+alternarDetalhesCronometro.addEventListener("click", () => {
+    const abrir = alternarDetalhesCronometro.getAttribute("aria-expanded") !== "true";
+    clearTimeout(temporizadorDetalhes);
+    cancelAnimationFrame(quadroDetalhes);
+    const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    alternarDetalhesCronometro.setAttribute("aria-expanded", String(abrir));
+    detalhesCronometro.inert = !abrir;
+    if (abrir) {
+        detalhesCronometro.hidden = false;
+        detalhesCronometro.style.height = "0px";
+        const altura = detalhesCronometro.scrollHeight;
+        detalhesCronometro.getBoundingClientRect();
+        if (reduzido) { detalhesCronometro.style.height = "auto"; return; }
+        quadroDetalhes = requestAnimationFrame(() => { detalhesCronometro.style.height = `${altura}px`; });
+        temporizadorDetalhes = setTimeout(() => { detalhesCronometro.style.height = "auto"; }, 350);
+    } else {
+        if (reduzido) { detalhesCronometro.hidden = true; detalhesCronometro.style.height = ""; return; }
+        detalhesCronometro.style.height = `${detalhesCronometro.getBoundingClientRect().height}px`;
+        detalhesCronometro.getBoundingClientRect();
+        quadroDetalhes = requestAnimationFrame(() => { detalhesCronometro.style.height = "0px"; });
+        temporizadorDetalhes = setTimeout(() => { detalhesCronometro.hidden = true; detalhesCronometro.style.height = ""; }, 350);
+    }
+});
 const btnRetomar = document.getElementById("btn_retomar");
 const btnPausar = document.getElementById("btn_pausar");
 const btnFinalizar = document.getElementById("btn_finalizar");
@@ -136,8 +166,79 @@ async function carregarMaterias() {
     nomes.forEach(nome => selectMateria.add(new Option(nome, nome)));
 }
  
+let materiaAtiva = -1;
+
+function fecharSugestoesMateria() {
+    sugestoesMateria.hidden = true;
+    buscaMateria.setAttribute("aria-expanded", "false");
+    buscaMateria.removeAttribute("aria-activedescendant");
+    materiaAtiva = -1;
+}
+
+function mostrarSugestoesMateria() {
+    const busca = buscaMateria.value.trim().toLocaleLowerCase("pt-BR");
+    const nomes = [...selectMateria.options].map(opcao => opcao.value)
+        .filter(nome => nome && nome.toLocaleLowerCase("pt-BR").includes(busca));
+    sugestoesMateria.replaceChildren();
+    materiaAtiva = -1;
+    buscaMateria.removeAttribute("aria-activedescendant");
+    nomes.forEach((nome, indice) => {
+        const opcao = document.createElement("div");
+        opcao.id = `sugestao_materia_sessao_${indice}`;
+        opcao.setAttribute("role", "option");
+        opcao.setAttribute("aria-selected", "false");
+        opcao.textContent = nome;
+        opcao.addEventListener("mousedown", evento => evento.preventDefault());
+        opcao.addEventListener("click", () => escolherMateria(nome));
+        sugestoesMateria.append(opcao);
+    });
+    sugestoesMateria.hidden = nomes.length === 0;
+    buscaMateria.setAttribute("aria-expanded", String(nomes.length > 0));
+}
+
+function escolherMateria(nome) {
+    selectMateria.value = nome;
+    selectMateria.dispatchEvent(new Event("change", { bubbles: true }));
+    fecharSugestoesMateria();
+    buscaMateria.focus();
+}
+
+buscaMateria.addEventListener("focus", mostrarSugestoesMateria);
+buscaMateria.addEventListener("input", () => {
+    const nome = [...selectMateria.options].find(opcao => opcao.value && opcao.value.toLocaleLowerCase("pt-BR") === buscaMateria.value.trim().toLocaleLowerCase("pt-BR"))?.value || "";
+    if (selectMateria.value !== nome) {
+        selectMateria.value = nome;
+        selectMateria.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    buscaMateria.setCustomValidity(nome || !buscaMateria.value.trim() ? "" : "Selecione uma matéria da lista.");
+    mostrarSugestoesMateria();
+});
+buscaMateria.addEventListener("blur", fecharSugestoesMateria);
+buscaMateria.addEventListener("keydown", evento => {
+    if (evento.key === "Escape") fecharSugestoesMateria();
+    else if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
+        if (sugestoesMateria.hidden) mostrarSugestoesMateria();
+        const opcoes = [...sugestoesMateria.children];
+        if (!opcoes.length) return;
+        evento.preventDefault();
+        if (materiaAtiva >= 0) opcoes[materiaAtiva].setAttribute("aria-selected", "false");
+        materiaAtiva = evento.key === "ArrowDown" ? (materiaAtiva + 1) % opcoes.length : (materiaAtiva <= 0 ? opcoes.length - 1 : materiaAtiva - 1);
+        const opcao = opcoes[materiaAtiva];
+        opcao.setAttribute("aria-selected", "true");
+        buscaMateria.setAttribute("aria-activedescendant", opcao.id);
+        opcao.scrollIntoView({ block: "nearest" });
+    } else if (evento.key === "Enter" && !sugestoesMateria.hidden && materiaAtiva >= 0) {
+        evento.preventDefault();
+        escolherMateria(sugestoesMateria.children[materiaAtiva].textContent);
+    }
+});
+
 // Ao escolher a matéria, sugere os assuntos dela no campo Assunto
 selectMateria.addEventListener("change", function () {
+    if (selectMateria.value) {
+        buscaMateria.value = selectMateria.value;
+        buscaMateria.setCustomValidity("");
+    }
     listaAssuntos.innerHTML = "";
  
     const assuntos = [...new Set(
@@ -232,6 +333,7 @@ document.addEventListener("keydown", liberarAlarmePendente);
 // =========================
 function mudarStatus(texto) {
     statusCronometro.textContent = texto;
+    document.getElementById("card_cronometro").dataset.estado = texto === "Estudando" ? "estudando" : "parado";
 }
  
 function segundosDecorridos() {
@@ -260,6 +362,12 @@ function atualizarTela() {
     const segundos = segundosDecorridos();
  
     telaCronometro.textContent = formatar(segundos);
+    const progresso = metaSegundos > 0 ? Math.min(100, segundos / metaSegundos * 100) : 0;
+    document.getElementById("cronometro_mostrador").style.setProperty("--progresso", `${progresso}%`);
+    document.getElementById("cronometro_meta").textContent = metaSegundos > 0
+        ? `${Math.round(progresso)}% do tempo planejado` : "Sem tempo planejado";
+    document.getElementById("detalhe_tempo_planejado").textContent = metaSegundos > 0 ? formatar(metaSegundos) : "Não definido";
+    document.getElementById("detalhe_tempo_restante").textContent = metaSegundos > 0 ? formatar(Math.max(0, metaSegundos - segundos)) : "—";
  
     // Chegou no tempo planejado: toca uma vez só
     if (metaSegundos > 0 && !alarmeTocou && segundos >= metaSegundos) {
@@ -394,7 +502,7 @@ function restaurarSessao() {
  
     // Sessão já finalizada, esperando o resultado
     if (sessaoFinalizada) {
-        telaCronometro.textContent = formatar(Math.floor(msAcumulados / 1000));
+        atualizarTela();
         mudarStatus("Finalizada");
         mostrarResultado(false);
         return;
@@ -429,22 +537,22 @@ window.addEventListener("pageshow", atualizarTela);
 // =========================
  
 // Iniciar sessão (formulário de planejamento)
-formPlanejamento.addEventListener("submit", function (evento) {
+formPlanejamento.addEventListener("submit", async function (evento) {
     evento.preventDefault();
+    prepararAudio();
  
     // Evita perder uma sessão sem querer
     if ((sessao && segundosDecorridos() > 0) || sessaoFinalizada) {
-        const continuar = confirm(
-            "Já existe uma sessão que ainda não foi salva.\n" +
-            "Começar uma nova vai descartar o tempo atual. Continuar?"
-        );
+        const continuar = await window.StudyMetricsAvisos.confirmar({
+            titulo: "Iniciar outra sessão?",
+            mensagem: "Existe uma sessão que ainda não foi salva. Começar outra vai descartar o tempo atual.",
+            acao: "Iniciar sessão"
+        });
  
         if (!continuar) {
             return;
         }
     }
- 
-    prepararAudio();
  
     if (seletorTempo.open) seletorTempo.close();
     const horas = Number(inputHoras.value) || 0;
@@ -477,7 +585,7 @@ formPlanejamento.addEventListener("submit", function (evento) {
 // Retomar
 btnRetomar.addEventListener("click", function () {
     if (!sessao) {
-        alert("Preencha o planejamento e clique em Iniciar sessão.");
+        window.StudyMetricsAvisos.mostrar({ titulo: "Planeje sua sessão", mensagem: "Preencha o planejamento e clique em Iniciar sessão." });
         return;
     }
  
@@ -498,7 +606,7 @@ btnPausar.addEventListener("click", function () {
 // Finalizar: para o tempo e mostra o resultado
 btnFinalizar.addEventListener("click", function () {
     if (!sessao) {
-        alert("Nenhuma sessão em andamento.");
+        window.StudyMetricsAvisos.mostrar({ titulo: "Nenhuma sessão em andamento", mensagem: "Inicie uma sessão para registrar seus estudos." });
         return;
     }
  
@@ -520,9 +628,25 @@ function validarQuantidadeAcertos() {
         window.StudyMetricsErros?.limpar(acertos);
     }
 }
+const camposResultadoQuestoes = document.getElementById('campos_resultado_questoes');
+formResultado.querySelectorAll('input[name="realizou_questoes"]').forEach(opcao => {
+    opcao.addEventListener('change', () => {
+        const realizou = opcao.value === 'sim' && opcao.checked;
+        camposResultadoQuestoes.hidden = !realizou;
+        camposResultadoQuestoes.disabled = !realizou;
+        if (!realizou) {
+            document.getElementById('acertos').setCustomValidity('');
+            window.StudyMetricsErros?.limpar(document.getElementById('acertos'));
+        } else validarQuantidadeAcertos();
+    });
+});
 document.getElementById('questoes_realizadas').addEventListener('input', validarQuantidadeAcertos);
 document.getElementById('acertos').addEventListener('input', validarQuantidadeAcertos);
-formResultado.addEventListener('reset', () => document.getElementById('acertos').setCustomValidity(''));
+formResultado.addEventListener('reset', () => {
+    document.getElementById('acertos').setCustomValidity('');
+    camposResultadoQuestoes.hidden = true;
+    camposResultadoQuestoes.disabled = true;
+});
 
 // Salvar resultado
 formResultado.addEventListener("submit", async function (evento) {
@@ -532,8 +656,9 @@ formResultado.addEventListener("submit", async function (evento) {
         return;
     }
  
-    const questoes = Number(document.getElementById("questoes_realizadas").value);
-    const acertos = Number(document.getElementById("acertos").value);
+    const realizouQuestoes = formResultado.querySelector('input[name="realizou_questoes"]:checked')?.value === 'sim';
+    const questoes = realizouQuestoes ? Number(document.getElementById("questoes_realizadas").value) : 0;
+    const acertos = realizouQuestoes ? Number(document.getElementById("acertos").value) : 0;
  
     if (acertos > questoes) {
         validarQuantidadeAcertos();
@@ -549,7 +674,7 @@ formResultado.addEventListener("submit", async function (evento) {
         meta_questoes: Number(sessaoFinalizada.meta) || 0,
         questoes_realizadas: questoes,
         acertos: acertos,
-        observacao: document.getElementById("observacao_sessao").value
+        observacao: realizouQuestoes ? document.getElementById("observacao_sessao").value : ""
     };
  
     let resposta, resultado;
@@ -584,13 +709,14 @@ formResultado.addEventListener("submit", async function (evento) {
  
     telaCronometro.textContent = "00:00:00";
     mudarStatus("Aguardando");
+    atualizarTela();
  
     // Sessão salva no banco: não precisa mais ficar guardada no navegador
     salvarEstado();
  
     await carregarHistorico();
     document.dispatchEvent(new Event("sessoes-atualizadas"));
-    alert("Sessão salva com sucesso!");
+    window.StudyMetricsAvisos.mostrar({ tipo: "sucesso", titulo: "Sessão salva com sucesso!", mensagem: "Seu estudo foi adicionado ao histórico." });
 });
  
 // =========================
@@ -744,9 +870,7 @@ async function carregarHistorico() {
 // FUNÇÃO PARA EXCLUIR UMA SESSÃO
 async function excluirSessao(id) {
 
-    const confirmar = confirm(
-        "Tem certeza que deseja excluir esta sessão?"
-    );
+    const confirmar = await window.StudyMetricsAvisos.confirmar({ titulo: "Excluir sessão?", mensagem: "Esta sessão será removida do histórico.", acao: "Excluir sessão" });
 
     if (!confirmar) {
         return;
@@ -763,7 +887,7 @@ async function excluirSessao(id) {
             throw new Error(dados.erro);
         }
 
-        alert(dados.mensagem);
+        window.StudyMetricsAvisos.mostrar({ tipo: "sucesso", titulo: "Sessão excluída", mensagem: dados.mensagem });
 
         // Atualiza a tabela após a exclusão
         carregarHistorico();
@@ -771,7 +895,7 @@ async function excluirSessao(id) {
 
     } catch (erro) {
         console.error("Erro ao excluir sessão:", erro);
-        alert("Não foi possível excluir a sessão.");
+        window.StudyMetricsAvisos.mostrar({ tipo: "erro", titulo: "Não foi possível excluir", mensagem: "Tente novamente." });
     }
 }
 

@@ -1,3 +1,4 @@
+<script src="{{ url_for('static', filename='js/avisos.js') }}"></script>
 <!-- Atalho para chegar ao conteúdo principal usando o teclado -->
 <a class="pular-conteudo" href="#conteudo-principal">
     Pular para o conteúdo
@@ -12,7 +13,7 @@
     >
         <img
             class="marca-studymetrics"
-            src="{{ url_for('static', filename='img/Logo StudyMetrics minimalista com livro e métricas.png') }}"
+            src="{{ url_for('static', filename='img/Logotipo StudyMetrics em fundo transparente.png') }}"
             alt="StudyMetrics"
         >
     </a>
@@ -75,14 +76,21 @@
             <span>Caderno de Erros</span>
         </a>
 
-        <!-- O arquivo do Banco de Questões fica na pasta static -->
         <a
-            href="{{ url_for('static', filename='banco-de-questoes.html') }}"
-            class="menu-item"
+            href="{{ url_for('pagina_banco_questoes') }}"
+            class="menu-item{% if request.endpoint in ('pagina_banco_questoes', 'pagina_desempenho_banco') %} ativo{% endif %}"
+            {% if request.endpoint == 'pagina_banco_questoes' %}aria-current="page"{% endif %}
         >
             <i class="bi bi-journal-text" aria-hidden="true"></i>
             <span>Banco de Questões</span>
         </a>
+
+        {% if request.endpoint in ('pagina_banco_questoes', 'pagina_desempenho_banco') %}
+        <a href="{{ url_for('pagina_desempenho_banco') }}" class="menu-item menu-subitem{% if request.endpoint == 'pagina_desempenho_banco' %} ativo{% endif %}" {% if request.endpoint == 'pagina_desempenho_banco' %}aria-current="page"{% endif %}>
+            <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+            <span>Desempenho</span>
+        </a>
+        {% endif %}
 
         <a
             href="{{ url_for('pagina_revisoes') }}"

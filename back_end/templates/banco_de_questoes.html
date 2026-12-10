@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banco de Questões | StudyMetrics</title>
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css', v='20261210-5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/banco_questoes.css', v='20261210-7') }}">
+</head>
+<body>
+    {% include '_sidebar.html' %}
+    <main class="conteudo banco-pagina" id="conteudo-principal">
+        <header class="banco-cabecalho">
+            <div>
+                <span class="banco-sobrelinha">PRÁTICA DE QUESTÕES</span>
+                <h1>Banco de Questões</h1>
+                <p>Pratique, acompanhe seu desempenho e registre o que precisa revisar.</p>
+            </div>
+            <div class="banco-acoes-topo">
+              <a href="{{ url_for('pagina_desempenho_banco') }}" class="banco-importar-atalho"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Ver desempenho</a>
+              <a href="#adicionar-questoes" id="atalho-importar" class="banco-importar-atalho"><i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar questões</a>
+            </div>
+        </header>
+    <section class="metricas" aria-label="Desempenho no filtro atual">
+      <div class="painel metrica">
+        <div>
+          <p class="metrica-rotulo">Disponíveis</p>
+          <p class="metrica-valor" id="total-disponiveis">0</p>
+        </div>
+        <span class="metrica-icone">
+          <svg class="icone" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8m-8 6h8"/></svg>
+        </span>
+      </div>
+      <div class="painel metrica">
+        <div>
+          <p class="metrica-rotulo">Respondidas</p>
+          <p class="metrica-valor" id="total-respondidas">0</p>
+        </div>
+        <span class="anel" id="anel-progresso" aria-hidden="true"></span>
+      </div>
+      <div class="painel metrica">
+        <div>
+          <p class="metrica-rotulo">Acertos</p>
+          <p class="metrica-valor" id="total-acertos">0</p>
+        </div>
+        <span class="metrica-icone acertos">
+          <svg class="icone" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m8.5 12 2.25 2.25 4.75-4.75"/></svg>
+        </span>
+      </div>
+      <button type="button" class="painel metrica metrica-historico" id="abrir-historico" aria-haspopup="dialog" aria-controls="historico-banco">
+        <span><span class="metrica-rotulo">Histórico</span><span class="historico-chamada">Ver desempenho</span></span>
+        <span class="metrica-icone"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+      </button>
+      <p class="somente-leitor" id="placar" role="status"></p>
+    </section>
+
+    <dialog id="historico-banco" class="banco-historico" aria-labelledby="titulo-historico-banco">
+      <div class="historico-topo">
+        <div><h2 id="titulo-historico-banco">Histórico de questões</h2><p>Suas respostas salvas neste navegador, considerando todas as matérias.</p></div>
+        <button type="button" id="fechar-historico" aria-label="Fechar histórico"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      </div>
+      <div class="historico-resumo">
+        <div><span>Respondidas</span><strong id="historico-respondidas">0</strong></div>
+        <div><span>Acertos</span><strong id="historico-acertos">0</strong></div>
+        <div><span>Erros</span><strong id="historico-erros">0</strong></div>
+      </div>
+      <div class="historico-graficos">
+        <section class="historico-grafico" aria-labelledby="titulo-atividade">
+          <h3 id="titulo-atividade">Atividades</h3>
+          <p>Questões respondidas no banco</p>
+          <div id="grafico-atividade" class="historico-rosca rosca-atividade" role="img"><span id="atividade-percentual">—</span></div>
+          <div class="historico-legenda"><span><i class="ponto-resolvidas" aria-hidden="true"></i>Respondidas <strong id="atividade-resolvidas">0</strong></span><span><i class="ponto-pendentes" aria-hidden="true"></i>Não respondidas <strong id="atividade-pendentes">0</strong></span></div>
+        </section>
+        <section class="historico-grafico" aria-labelledby="titulo-desempenho-historico">
+          <h3 id="titulo-desempenho-historico">Desempenho</h3>
+          <p>Resultado da última resposta</p>
+          <div id="grafico-historico-desempenho" class="historico-rosca rosca-desempenho" role="img"><span id="desempenho-percentual">—</span></div>
+          <div class="historico-legenda"><span><i class="ponto-acertos" aria-hidden="true"></i>Acertos <strong id="desempenho-acertos">0</strong></span><span><i class="ponto-erros" aria-hidden="true"></i>Erros <strong id="desempenho-erros">0</strong></span></div>
+        </section>
+      </div>
+      <h3 class="historico-lista-titulo">Últimas questões respondidas</h3>
+      <p id="historico-vazio" hidden>Você ainda não respondeu a nenhuma questão.</p>
+      <ul id="historico-lista" class="historico-lista"></ul>
+      <a id="historico-ver-todos" class="historico-ver-todos" href="{{ url_for('pagina_desempenho_banco') }}" hidden>Ver histórico completo <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </dialog>
+
+        <section class="painel filtros" id="filtros" tabindex="-1" aria-labelledby="titulo-filtros">
+          <h2 class="titulo-painel" id="titulo-filtros">
+            <svg class="icone" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10m-7 5h4"/></svg>
+            Filtros
+          </h2>
+          <div class="filtro-situacao" role="group" aria-label="Situação das questões">
+            <button type="button" data-situacao="todas" aria-pressed="true">Todas</button>
+            <button type="button" data-situacao="resolvidas" aria-pressed="false">Resolvidas</button>
+            <button type="button" data-situacao="nao-resolvidas" aria-pressed="false">Não resolvidas</button>
+            <button type="button" data-situacao="acertei" aria-pressed="false">Acertei</button>
+            <button type="button" data-situacao="errei" aria-pressed="false">Errei</button>
+          </div>
+          <div class="campos-filtro">
+            <div class="campo">
+              <label for="fonte">Fonte</label>
+              <select id="fonte"><option value="">Todas as fontes</option></select>
+            </div>
+            <div class="campo">
+              <label id="rotulo-materias">Matéria</label>
+              <details id="materia" class="filtro-materias">
+                <summary aria-labelledby="rotulo-materias materia-selecao"><span id="materia-selecao">Todas as matérias</span></summary>
+                <div class="filtro-materias-painel">
+                  <label class="somente-leitor" for="busca-materias-filtro">Buscar matéria</label>
+                  <input type="search" id="busca-materias-filtro" placeholder="Buscar matéria" autocomplete="off">
+                  <div id="opcoes-materias-filtro" class="opcoes-materias-filtro"></div>
+                  <p id="materias-sem-resultados" hidden>Nenhuma matéria encontrada.</p>
+                </div>
+              </details>
+            </div>
+            <div class="campo"><label for="assunto-filtro">Assunto</label><select id="assunto-filtro"><option value="">Todos os assuntos</option></select></div>
+            <div class="campo"><label for="tipo">Tipo de questão</label><select id="tipo"><option value="">Todos os tipos</option><option value="ce">Certo ou Errado</option><option value="mc">Múltipla escolha</option></select></div>
+          </div>
+          <div class="filtro-acoes"><button type="button" id="limpar-filtros">Limpar filtros</button></div>
+        </section>
+    <div class="grade">
+      <div class="apoio">
+        <details class="painel importar" id="adicionar-questoes">
+          <summary>
+            <svg class="icone" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+            Adicionar questões
+          </summary>
+          <label for="arquivo">Arquivo JSON</label>
+          <input id="arquivo" type="file" accept=".json,application/json" aria-describedby="ajuda-importacao">
+          <p id="importacao" role="status"></p>
+          <p id="ajuda-importacao">Inclua fonte, materia, questao, resposta_correta e observacao em cada item. Para múltipla escolha, use tipo "mc", alternativas como objeto de letras A a E e resposta_correta com a letra. Para certo ou errado, use tipo "ce" ou omita o tipo.</p>
+        </details>
+      </div>
+
+      <article class="painel questao" id="questao" tabindex="-1" aria-labelledby="posicao">
+        <header class="questao-cabecalho">
+          <h2 id="posicao" tabindex="-1"></h2>
+          <span id="materia-atual"></span>
+        </header>
+        <form id="ir-questao-form" class="ir-questao">
+          <label for="numero-questao">Ir para a questão</label>
+          <input id="numero-questao" type="number" min="1" step="1" inputmode="numeric" required aria-describedby="ajuda-numero-questao">
+          <button type="submit" id="ir-questao">Ir</button>
+          <small id="ajuda-numero-questao">A numeração considera os filtros selecionados.</small>
+        </form>
+        <p id="enunciado"></p>
+        <div class="acoes" id="respostas">
+          <button type="button" aria-pressed="false">Certo</button>
+          <button type="button" aria-pressed="false">Errado</button>
+        </div>
+        <div id="resultado" aria-live="polite" hidden>
+          <div class="resultado-cabecalho">
+            <span class="resultado-icone" aria-hidden="true"><i id="resultado-icone" class="bi bi-x-circle"></i></span>
+            <div><strong id="resultado-titulo"></strong><p>Resposta correta: <b id="gabarito"></b></p></div>
+          </div>
+          <div class="resultado-explicacao"><span>ENTENDA A RESPOSTA</span><p id="comentario"></p></div>
+          <p id="primeiro-erro" class="resultado-data" hidden></p>
+        </div>
+        <div class="rodape-questao">
+          <div class="ferramentas" role="group" aria-label="Ferramentas da questão">
+            <button type="button" id="abrir-gabarito" class="ferramenta-texto" aria-expanded="false" aria-controls="painel-gabarito"><i class="bi bi-journal-check" aria-hidden="true"></i> Gabarito comentado</button>
+            <button type="button" id="abrir-comentarios" title="Comentários" aria-label="Comentários" aria-controls="painel-comentarios" aria-expanded="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M21 11c0 4.5-4 8-9 8a11 11 0 0 1-4-.7L3 20l1.3-4A7.5 7.5 0 0 1 3 11c0-4.4 4-8 9-8s9 3.6 9 8Z"/></svg>
+            </button>
+            <button type="button" id="abrir-estatisticas" class="ferramenta-texto" aria-expanded="false" aria-controls="painel-estatisticas"><i class="bi bi-bar-chart" aria-hidden="true"></i> Estatísticas</button>
+            <button type="button" id="abrir-notificacao" class="ferramenta-texto" aria-expanded="false" aria-controls="painel-notificacao"><i class="bi bi-flag" aria-hidden="true"></i> Notificar erro</button>
+            <button type="button" id="salvar-erro" title="Adicionar ao Caderno de Erros" aria-label="Caderno de Erros" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h3m-3 5h3m-3 5h3m6-10h5m-5 4h4"/></svg>
+            </button>
+          </div>
+          <button type="button" id="pular-questao" hidden>Pular questão</button>
+          <button type="button" id="proxima" hidden>Próxima questão</button>
+        </div>
+        <section id="painel-gabarito" class="painel-ferramenta" hidden>
+          <h2>Gabarito comentado</h2>
+          <p id="gabarito-comentado-texto"></p>
+          <p id="gabarito-comentado-explicacao"></p>
+        </section>
+        <section id="painel-estatisticas" class="painel-ferramenta" hidden>
+          <h2>Estatísticas da questão</h2>
+          <p>Quantidade de pessoas que erraram: <strong>indisponível</strong>.</p>
+          <p>O StudyMetrics ainda não reúne respostas de diferentes pessoas.</p>
+        </section>
+        <section id="painel-notificacao" class="painel-ferramenta" hidden>
+          <h2>Notificar erro</h2>
+          <p>Descreva o problema para guardá-lo neste projeto. A notificação não é enviada automaticamente.</p>
+          <form id="notificacao-form">
+            <label for="notificacao-descricao">O que precisa ser corrigido?</label>
+            <textarea id="notificacao-descricao" maxlength="2000" required></textarea>
+            <button type="submit" id="notificacao-salvar">Salvar notificação</button>
+          </form>
+          <p id="notificacao-status" role="status" aria-live="polite"></p>
+          <div id="notificacoes-lista"></div>
+        </section>
+        <section id="painel-comentarios" class="t-dropdown" data-origin="top-center" hidden>
+          <h2>Comentários</h2>
+          <ul id="comentarios-lista"></ul>
+          <form id="comentario-form">
+            <p id="comentario-usuario" class="comentario-usuario"></p>
+            <label for="novo-comentario">Seu comentário</label>
+            <textarea id="novo-comentario" maxlength="1000" required></textarea>
+            <button>Salvar comentário</button>
+          </form>
+        </section>
+        <p id="aviso" role="status"></p>
+      </article>
+    </div>
+        <noscript>Ative o JavaScript para responder às questões.</noscript>
+    </main>
+<script type="application/json" id="questoes">{% include '_banco_questoes.json' %}</script>
+    <script src="{{ url_for('static', filename='js/banco_questoes.js', v='20261210-7') }}"></script>
+</body>
+</html>

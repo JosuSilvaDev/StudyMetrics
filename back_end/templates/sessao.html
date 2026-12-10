@@ -7,8 +7,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sessão de estudo | StudyMetrics</title>
     <link rel="stylesheet" href="static/css/style.css">
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/rede.png') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css', v='20261210-5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sessao_resultado.css', v='20261210-7') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/card-resize.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cronometro.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sugestoes.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/toggle-historico.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,14 +110,20 @@
                     <legend>Planejar sessão</legend>
 
                     <div class="campo">
-                        <label for="materia_sessao">Matéria</label>
-                        <select id="materia_sessao" required>
+                        <label for="busca_materia_sessao">Matéria</label>
+                        <select id="materia_sessao" hidden>
                             <option value="">Selecione uma matéria</option>
                             <option value="Português">Português</option>
                             <option value="Direito Administrativo">Direito Administrativo</option>
                             <option value="Direito Constitucional">Direito Constitucional</option>
                             <option value="Raciocínio Lógico">Raciocínio Lógico</option>
                         </select>
+                        <div class="assunto-seletor">
+                            <input type="text" id="busca_materia_sessao" role="combobox" aria-autocomplete="list"
+                                aria-controls="sugestoes_materia_sessao" aria-expanded="false" autocomplete="off"
+                                placeholder="Selecione uma matéria" required>
+                            <div id="sugestoes_materia_sessao" class="assunto-sugestoes" role="listbox" aria-label="Sugestões de matéria" hidden></div>
+                        </div>
                     </div>
 
                     <div class="campo">
@@ -159,7 +169,7 @@
         </article>
 
         <!-- CRONÔMETRO -->
-        <article class="cronometro-premium">
+        <article class="cronometro-premium" id="card_cronometro" data-estado="aguardando">
             <div class="cronometro-cabecalho">
                 <div>
                     <span class="cronometro-tag">SESSÃO ATUAL</span>
@@ -174,11 +184,14 @@
             </div>
 
             <div class="cronometro-area">
-                <div class="cronometro-brilho"></div>
-                <div id="cronometro">00:00:00</div>
-                <span class="cronometro-legenda">
-                    HORAS · MINUTOS · SEGUNDOS
-                </span>
+                <div class="cronometro-mostrador" id="cronometro_mostrador">
+                    <div class="cronometro-interior">
+                        <span class="cronometro-sobretempo">TEMPO DECORRIDO</span>
+                        <div id="cronometro">00:00:00</div>
+                        <span class="cronometro-legenda">HORAS · MINUTOS · SEGUNDOS</span>
+                    </div>
+                </div>
+                <p class="cronometro-meta" id="cronometro_meta">Sem tempo planejado</p>
             </div>
 
             <div class="cronometro-acoes-premium">
@@ -207,16 +220,19 @@
                 </button>
             </div>
 
+            <button type="button" class="cronometro-detalhes-botao" id="alternar_detalhes_cronometro" aria-expanded="false" aria-controls="detalhes_cronometro">Detalhes da sessão <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+            <div class="cronometro-detalhes t-resize" id="detalhes_cronometro" hidden inert>
             <div class="cronometro-dados">
                 <div class="cronometro-dado">
-                    <span>Modo</span>
-                    <strong>Tempo líquido</strong>
+                    <span>Tempo planejado</span>
+                    <strong id="detalhe_tempo_planejado">—</strong>
                 </div>
 
                 <div class="cronometro-dado">
-                    <span>Objetivo</span>
-                    <strong>Manter o foco</strong>
+                    <span>Tempo restante</span>
+                    <strong id="detalhe_tempo_restante">—</strong>
                 </div>
+            </div>
             </div>
         </article>
 
@@ -231,6 +247,7 @@
     <section id="resultado_sessao" class="resultado-sessao oculto">
 
         <div class="resultado-cabecalho">
+            <div class="resultado-sessao-icone" aria-hidden="true"><i class="bi bi-check2-circle"></i></div>
             <div>
                 <span class="resultado-tag">
                     SESSÃO FINALIZADA
@@ -239,7 +256,7 @@
                 <h2>Resultado da sessão</h2>
 
                 <p>
-                    Registre seu desempenho antes de salvar.
+                    Registre o que você realizou nesta sessão.
                 </p>
             </div>
         </div>
@@ -270,6 +287,15 @@
 
         <form id="form_resultado">
 
+            <fieldset class="resultado-escolha">
+                <legend>Você realizou alguma questão nesta sessão?</legend>
+                <div class="resultado-escolha-opcoes">
+                    <label><input type="radio" name="realizou_questoes" value="sim" required><span>Sim</span></label>
+                    <label><input type="radio" name="realizou_questoes" value="nao"><span>Não</span></label>
+                </div>
+            </fieldset>
+
+            <fieldset id="campos_resultado_questoes" class="campos-resultado-questoes" hidden disabled>
             <div class="resultado-grid">
 
                 <div class="campo">
@@ -280,7 +306,8 @@
                     <input
                         type="number"
                         id="questoes_realizadas"
-                        min="0"
+                        min="1"
+                        placeholder="Ex: 10"
                         required
                     >
                 </div>
@@ -294,6 +321,7 @@
                         type="number"
                         id="acertos"
                         min="0"
+                        placeholder="Ex: 8"
                         required
                     >
                 </div>
@@ -311,6 +339,7 @@
                     placeholder="Ex: ainda estou confundindo algumas regras de crase..."
                 ></textarea>
             </div>
+            </fieldset>
 
             <button type="submit" class="btn-principal">
                 Salvar sessão
@@ -414,7 +443,7 @@
      JAVASCRIPT
 ========================= -->
 
-<script src="static/js/cronometro.js"></script>
+<script src="{{ url_for('static', filename='js/cronometro.js', v='20261210-7') }}"></script>
 <script src="static/js/script.js"></script>
 
 </body>

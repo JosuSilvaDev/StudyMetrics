@@ -41,8 +41,8 @@
          CSS PRINCIPAL
     ========================== -->
     <link rel="stylesheet" href="static/css/style.css">
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/rede.png') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css', v='20261210-5') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/concursos.css') }}">
 </head>
 
@@ -972,9 +972,9 @@
          pesquisar, editar, excluir etc.
     ====================================================== -->
 
-    <script src="static/js/materias.js"></script>
+    <script src="{{ url_for('static', filename='js/materias.js', v='20261210-5') }}"></script>
     <script src="{{ url_for('static', filename='js/filtros-materias.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/concursos.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/concursos.js', v='20261210-5') }}"></script>
 
 </body>
 

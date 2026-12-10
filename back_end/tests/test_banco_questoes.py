@@ -1,4 +1,6 @@
 import sys
+import json
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -21,6 +23,70 @@ class BancoQuestoesTest(unittest.TestCase):
     def tearDown(self):
         database.DATABASE = self.anterior
         self.temp.cleanup()
+
+    def test_pagina_banco_preserva_questoes_e_controles(self):
+        resposta = self.client.get('/banco-de-questoes')
+        self.assertEqual(resposta.status_code, 200)
+        html = resposta.get_data(as_text=True)
+        self.assertIn('aria-current="page"', html)
+        for elemento in ('fonte', 'materia', 'tipo', 'respostas', 'arquivo', 'salvar-erro', 'painel-comentarios', 'ir-questao-form', 'numero-questao', 'abrir-historico', 'historico-lista'):
+            self.assertIn(f'id="{elemento}"', html)
+        dados = re.search(r'<script type="application/json" id="questoes">(.*?)</script>', html, re.S)
+        self.assertIsNotNone(dados)
+        questoes = json.loads(dados.group(1))
+        self.assertGreater(len(questoes), 100)
+        self.assertIn('resposta_correta', questoes[0])
+        with self.client.get('/static/banco-de-questoes.html') as legado:
+            self.assertIn('url=/banco-de-questoes', legado.get_data(as_text=True))
+
+    def test_pagina_desempenho_usa_mesma_base_de_questoes(self):
+        pagina = self.client.get('/banco-de-questoes/desempenho')
+        self.assertEqual(pagina.status_code, 200)
+        self.assertIn('id="desempenho-historico"', pagina.get_data(as_text=True))
+        with self.client.get('/api/banco/questoes') as resposta:
+            self.assertEqual(resposta.status_code, 200)
+            self.assertGreater(len(resposta.get_json()), 100)
+
+    def test_notificacao_de_erro_e_guardada_e_validada(self):
+        dados = {'fonte': 'Prova', 'materia': 'Direito', 'questao': 'Qual?', 'descricao': 'O gabarito parece incorreto.'}
+        self.assertEqual(self.client.post('/api/banco/notificacoes', json={**dados, 'descricao': '  '}).status_code, 400)
+        self.assertEqual(self.client.post('/api/banco/notificacoes', json={**dados, 'descricao': 'x' * 2001}).status_code, 400)
+        resposta = self.client.post('/api/banco/notificacoes', json=dados)
+        self.assertEqual(resposta.status_code, 201)
+        salvos = self.client.get('/api/banco/notificacoes').get_json()
+        self.assertEqual(len(salvos), 1)
+        self.assertEqual(salvos[0]['questao'], dados['questao'])
+        self.assertEqual(salvos[0]['descricao'], dados['descricao'])
+
+    def test_caderno_salva_gabarito_d_e_recarrega_alternativas(self):
+        for letras in ('ABCD', 'ABCDE'):
+            alternativas = {letra: f'Texto {letra}\ncontinuação' for letra in letras}
+            resposta = self.client.post('/api/erros', json={
+                'questao': f'Questão {letras}', 'materia': 'Direito', 'assunto': 'Tema',
+                'motivo': 'nao_sabia', 'tipo': 'mc', 'alternativas': alternativas,
+                'resposta_correta': 'D', 'para_revisar': True,
+            })
+            self.assertEqual(resposta.status_code, 201)
+        historico = self.client.get('/api/erros').get_json()
+        self.assertEqual(len(historico), 2)
+        for registro in historico:
+            self.assertEqual(registro['resposta_correta'], 'D')
+            self.assertEqual(json.loads(registro['alternativas'])['D'], 'Texto D\ncontinuação')
+
+    def test_dois_tipos_exigem_gabarito_e_aparecem_em_revisoes(self):
+        base = {'questao': 'Enunciado', 'materia': 'Direito', 'assunto': 'Tema',
+                'motivo': 'nao_sabia', 'para_revisar': True}
+        tipos = [({'tipo': 'mc', 'alternativas': {'A': 'Um', 'B': 'Dois'}}, 'B'),
+                 ({'tipo': 'ce'}, 'Errado')]
+        for dados, gabarito in tipos:
+            self.assertEqual(self.client.post('/api/erros', json={**base, **dados}).status_code, 400)
+            self.assertEqual(self.client.post('/api/erros', json={**base, **dados, 'resposta_correta': gabarito}).status_code, 201)
+        historico = self.client.get('/api/erros').get_json()
+        self.assertEqual({item['tipo']: item['resposta_correta'] for item in historico}, {'mc': 'B', 'ce': 'Errado'})
+        with closing(database.get_db()) as conn, conn:
+            conn.execute("UPDATE erros SET criado_em = datetime('now', '-2 days')")
+        revisoes = self.client.get('/api/revisoes/questoes?materia=Direito&assunto=Tema').get_json()
+        self.assertEqual({item['tipo']: item['resposta_correta'] for item in revisoes}, {'mc': 'B', 'ce': 'Errado'})
 
     def test_salvar_recarregar_e_revisar(self):
         q = {'fonte': 'Prova', 'materia': 'Direito', 'questao': 'Qual?',

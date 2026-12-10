@@ -106,7 +106,7 @@ class DashboardTest(unittest.TestCase):
         self.assertIn('css/tema.css', resposta.get_data(as_text=True))
         self.assertIn('data-alternar-tema', resposta.get_data(as_text=True))
         self.assertIn('marca-studymetrics', resposta.get_data(as_text=True))
-        imagem = self.client.get('/static/img/Logo StudyMetrics minimalista com livro e métricas.png')
+        imagem = self.client.get('/static/img/Logotipo StudyMetrics em fundo transparente.png')
         self.assertEqual(imagem.status_code, 200)
         imagem.close()
 

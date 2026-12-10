@@ -70,6 +70,17 @@ def init_db():
     """)
 
     conn.execute("""
+        CREATE TABLE IF NOT EXISTS notificacoes_questoes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            fonte TEXT NOT NULL,
+            materia TEXT NOT NULL,
+            questao TEXT NOT NULL,
+            descricao TEXT NOT NULL,
+            criado_em TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    conn.execute("""
         CREATE TABLE IF NOT EXISTS erros (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             questao TEXT NOT NULL,

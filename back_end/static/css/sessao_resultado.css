@@ -1,0 +1,42 @@
+.resultado-sessao {
+    box-sizing: border-box;
+    padding: clamp(22px, 3vw, 32px);
+    border: 1px solid var(--sm-borda);
+    border-radius: var(--sm-raio);
+    background: var(--sm-superficie);
+    color: var(--sm-texto);
+    box-shadow: var(--sm-sombra);
+}
+
+.resultado-sessao .resultado-cabecalho { display: flex; align-items: flex-start; gap: 14px; }
+.resultado-sessao .resultado-sessao-icone { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 13px; background: var(--sm-marca-clara); color: var(--sm-marca); font-size: 23px; }
+.resultado-sessao .resultado-tag { color: var(--sm-marca); }
+.resultado-sessao .resultado-cabecalho h2 { margin: 4px 0; color: var(--sm-texto); font-size: 23px; }
+.resultado-sessao .resultado-cabecalho p { margin: 0; color: var(--sm-suave); font-size: 14px; }
+.resultado-sessao .resumo-sessao { gap: 12px; margin: 25px 0; }
+.resultado-sessao .resumo-item { min-width: 0; padding: 15px 16px; border: 1px solid var(--sm-borda); border-radius: 12px; background: #f6f9fd; }
+.resultado-sessao .resumo-item span { color: var(--sm-suave); font-size: 12px; font-weight: 500; }
+.resultado-sessao .resumo-item strong { margin-top: 6px; color: var(--sm-texto); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.resultado-sessao .resultado-grid { gap: 16px; }
+.resultado-sessao .resultado-escolha, .resultado-sessao .campos-resultado-questoes { min-width: 0; margin: 0; padding: 0; border: 0; }
+.resultado-sessao .campos-resultado-questoes[hidden] { display: none; }
+.resultado-sessao .resultado-escolha { margin-bottom: 22px; }
+.resultado-sessao .resultado-escolha legend { margin-bottom: 10px; color: var(--sm-texto); font-size: 14px; font-weight: 700; }
+.resultado-sessao .resultado-escolha-opcoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.resultado-sessao .resultado-escolha label { position: relative; cursor: pointer; }
+.resultado-sessao .resultado-escolha input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.resultado-sessao .resultado-escolha span { display: grid; place-items: center; min-width: 88px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid var(--sm-borda); border-radius: 10px; background: var(--sm-superficie); color: var(--sm-texto); font-size: 13px; font-weight: 600; }
+.resultado-sessao .resultado-escolha label:hover span { border-color: var(--sm-marca); }
+.resultado-sessao .resultado-escolha input:checked + span { border-color: #174ea6; background: #174ea6; color: #fff; }
+.resultado-sessao .resultado-escolha input:focus-visible + span { outline: 3px solid var(--sm-marca); outline-offset: 3px; }
+.resultado-sessao .campo { margin-bottom: 18px; }
+.resultado-sessao .campo label { display: block; margin-bottom: 8px; color: var(--sm-texto); font-size: 13px; font-weight: 600; }
+.resultado-sessao .campo input, .resultado-sessao .campo textarea { box-sizing: border-box; width: 100%; padding: 13px 14px; border: 1px solid var(--sm-borda); border-radius: 11px; background: #fbfdfc; color: var(--sm-texto); font: inherit; font-size: 14px; }
+.resultado-sessao .campo textarea { min-height: 110px; resize: vertical; }
+.resultado-sessao .campo input:focus, .resultado-sessao .campo textarea:focus { border-color: var(--sm-marca); outline: 2px solid var(--sm-marca); outline-offset: 1px; }
+.resultado-sessao .btn-principal { min-height: 44px; padding: 11px 20px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+:root[data-tema="escuro"] .resultado-sessao { background: var(--sm-superficie); border-color: var(--sm-borda); }
+:root[data-tema="escuro"] .resultado-sessao .resumo-item { background: #153b5b; border-color: #315b78; }
+:root[data-tema="escuro"] .resultado-sessao .resumo-item strong, :root[data-tema="escuro"] .resultado-sessao .campo label { color: var(--sm-texto); }
+:root[data-tema="escuro"] .resultado-sessao .campo input, :root[data-tema="escuro"] .resultado-sessao .campo textarea { background: #0b2548; border-color: #315b78; color: var(--sm-texto); }
+@media (max-width: 600px) { .resultado-sessao .btn-principal { width: 100%; } }

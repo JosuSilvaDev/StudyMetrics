@@ -1,0 +1,33 @@
+.cronometro-premium { min-height: 0; padding: clamp(22px, 3vw, 32px); border: 1px solid #285072; border-radius: 20px; background: #102d52; box-shadow: var(--sm-sombra); }
+.cronometro-premium::before, .cronometro-premium::after { display: none; }
+.cronometro-cabecalho { align-items: center; }
+.cronometro-tag { color: #73d9c2; }
+.cronometro-cabecalho h2 { font-size: 22px; }
+.cronometro-cabecalho p { margin: 5px 0 0; color: #b2d5dc; }
+.status-indicador { flex: none; background: #173e5e; border-color: #315b78; color: #e5fff5; }
+.status-bolinha { background: #9bb5c3; box-shadow: none; }
+.cronometro-premium[data-estado="estudando"] .status-bolinha { background: #73d9c2; box-shadow: 0 0 0 4px rgba(115,217,194,.14); }
+.cronometro-area { width: 100%; margin: 25px auto 22px; }
+.cronometro-mostrador { display: grid; place-items: center; width: min(250px, 100%); aspect-ratio: 1; margin: auto; padding: 8px; box-sizing: border-box; border-radius: 50%; background: conic-gradient(#73d9c2 var(--progresso, 0%), #2b4c69 0); }
+.cronometro-interior { display: flex; justify-content: center; align-items: center; flex-direction: column; width: 100%; height: 100%; border-radius: 50%; background: #102d52; }
+.cronometro-sobretempo { color: #b2d5dc; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.cronometro-premium #cronometro { margin-top: 12px; font-size: clamp(32px, 4vw, 43px); letter-spacing: 1px; font-weight: 700; text-shadow: none; }
+.cronometro-legenda { margin-top: 9px; color: #b2d5dc; font-size: 9px; letter-spacing: .08em; }
+.cronometro-meta { margin: 13px 0 0; color: #b2d5dc; font-size: 12px; }
+.cronometro-acoes-premium { flex-wrap: wrap; gap: 9px; }
+.cronometro-premium .btn-cronometro { min-height: 44px; min-width: 100px; padding: 10px 15px; border-radius: 10px; font-family: inherit; }
+.cronometro-premium .btn-cronometro.iniciar { background: #73d9c2; color: #071a3d; box-shadow: none; }
+.cronometro-premium .btn-cronometro.pausar { color: #e5fff5; background: #173e5e; border-color: #42657c; }
+.cronometro-premium .btn-cronometro.zerar { background: transparent; border-color: #9b6470; color: #ffdce0; }
+.cronometro-premium .btn-cronometro.zerar:hover { background: #542c38; }
+.cronometro-detalhes-botao { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 25px; padding: 12px 0; border: 0; border-top: 1px solid #315b78; background: transparent; color: #d1e8ef; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cronometro-detalhes-botao i { transition: transform 200ms ease; }
+.cronometro-detalhes-botao[aria-expanded="true"] i { transform: rotate(180deg); }
+.cronometro-detalhes { width: 100%; overflow: hidden; }
+.cronometro-detalhes[hidden] { display: none; }
+.cronometro-premium .cronometro-dados { margin: 0; padding: 2px 0 0; }
+.cronometro-premium .cronometro-dado { background: #153b5b; border-color: #315b78; }
+.cronometro-premium .cronometro-dado span { color: #b2d5dc; font-size: 11px; }
+.cronometro-premium .cronometro-dado strong { color: #e5fff5; font-weight: 600; }
+@media (max-width: 600px) { .cronometro-cabecalho { align-items: flex-start; } .cronometro-premium .cronometro-dados { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { .cronometro-detalhes-botao i { transition: none; } }

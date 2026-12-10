@@ -134,7 +134,7 @@
         const apagar = evento.target.closest('.catalogo-apagar-assunto');
         if (!apagar || apagar.disabled) return;
         const assunto = apagar.closest('li').querySelector('span').textContent;
-        if (!confirm(`Apagar o assunto "${assunto}" do plano de estudos?`)) return;
+        if (!await window.StudyMetricsAvisos.confirmar({ titulo: 'Apagar assunto?', mensagem: `Apagar o assunto "${assunto}" do plano de estudos?`, acao: 'Apagar' })) return;
         const cartao = apagar.closest('.catalogo-materia');
         apagar.disabled = true;
         try {
@@ -145,7 +145,7 @@
         } catch (_) {
             if (cartao.isConnected) {
                 apagar.disabled = false;
-                alert('Não foi possível apagar o assunto. Tente novamente.');
+                window.StudyMetricsAvisos.mostrar({ tipo: 'erro', titulo: 'Não foi possível apagar', mensagem: 'Tente novamente.' });
             }
         }
     });

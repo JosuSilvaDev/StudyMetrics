@@ -1,0 +1,31 @@
+.assunto-seletor { position: relative; }
+.assunto-seletor [hidden], #materia_sessao[hidden] { display: none; }
+.assunto-sugestoes {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid #bfd5de;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 12px 30px rgba(16, 47, 73, .16);
+}
+.assunto-sugestoes [role="option"] {
+    padding: 10px 12px;
+    border-radius: 9px;
+    color: #29455d;
+    font-size: 13px;
+    line-height: 1.45;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.assunto-sugestoes [role="option"]:hover,
+.assunto-sugestoes [role="option"][aria-selected="true"] { background: #e2f7f1; color: #075b4f; }
+:root[data-tema="escuro"] .assunto-sugestoes { background: #123353; border-color: #39708a; box-shadow: 0 12px 30px rgba(0, 12, 28, .38); }
+:root[data-tema="escuro"] .assunto-sugestoes [role="option"] { color: #e5fff5; }
+:root[data-tema="escuro"] .assunto-sugestoes [role="option"]:hover,
+:root[data-tema="escuro"] .assunto-sugestoes [role="option"][aria-selected="true"] { background: #205876; color: #fff; }
