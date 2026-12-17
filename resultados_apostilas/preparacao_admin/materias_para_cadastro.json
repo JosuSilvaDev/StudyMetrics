@@ -1,0 +1,32 @@
+[
+  {
+    "nome": "Conhecimentos Básicos",
+    "chave": "conhecimentos basicos",
+    "ativa": 1,
+    "questoes": 839
+  },
+  {
+    "nome": "Conhecimentos Complementares",
+    "chave": "conhecimentos complementares",
+    "ativa": 1,
+    "questoes": 600
+  },
+  {
+    "nome": "Conhecimentos Pedagógicos",
+    "chave": "conhecimentos pedagogicos",
+    "ativa": 1,
+    "questoes": 1482
+  },
+  {
+    "nome": "Conhecimentos sobre o Distrito Federal",
+    "chave": "conhecimentos sobre o distrito federal",
+    "ativa": 1,
+    "questoes": 152
+  },
+  {
+    "nome": "Legislação Educacional",
+    "chave": "legislacao educacional",
+    "ativa": 1,
+    "questoes": 190
+  }
+]
