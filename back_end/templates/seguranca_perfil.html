@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Segurança da conta | StudyMetrics</title>
+    {% include '_tema.html' %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/perfil.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
+</head>
+<body>
+{% include '_sidebar.html' %}
+<main class="conteudo perfil-pagina" id="conteudo-principal">
+    <a class="perfil-seguranca-link" href="{{ url_for('pagina_perfil') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar ao perfil</a>
+    <header class="perfil-topo"><h1>Segurança da conta</h1></header>
+    {% for mensagem in get_flashed_messages(category_filter=['sucesso']) %}
+        <p class="perfil-seguranca-feedback" role="status">{{ mensagem }}</p>
+    {% endfor %}
+    {% if erro %}<p class="perfil-seguranca-feedback erro" role="alert">{{ erro }}</p>{% endif %}
+    <div class="perfil-form-grid">
+        <section class="perfil-painel" aria-labelledby="titulo-senha">
+            <div class="painel-titulo"><h2 id="titulo-senha">Alterar senha</h2></div>
+            <form method="post" action="{{ url_for('alterar_senha_perfil') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="perfil-campo"><label for="senha-atual">Senha atual</label><input id="senha-atual" name="senha_atual" type="password" autocomplete="current-password" maxlength="128" required></div>
+                <div class="perfil-campo"><label for="nova-senha">Nova senha</label><input id="nova-senha" name="nova_senha" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="dica-senha"><small id="dica-senha">Use pelo menos 8 caracteres. A troca encerra as sessões da conta.</small></div>
+                <div class="perfil-campo"><label for="confirmacao">Confirme a nova senha</label><input id="confirmacao" name="confirmacao" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+                <div class="perfil-acoes"><button type="submit">Alterar senha</button></div>
+            </form>
+        </section>
+        <section class="perfil-painel" aria-labelledby="titulo-email">
+            <div class="painel-titulo"><h2 id="titulo-email">E-mail de login</h2></div>
+            <div class="perfil-campo">
+                <p class="perfil-email-conta">{{ usuario.email }}</p>
+                <small>{{ 'E-mail confirmado' if usuario.email_confirmado_em else 'E-mail ainda não confirmado' }}</small>
+            </div>
+            {% if token %}
+                <form method="post" action="{{ url_for('confirmar_email_perfil') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="token" value="{{ token }}">
+                    <div class="perfil-acoes"><button type="submit">Confirmar meu e-mail</button></div>
+                </form>
+            {% elif not usuario.email_confirmado_em and smtp_disponivel %}
+                <form method="post" action="{{ url_for('enviar_confirmacao_perfil') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="perfil-acoes"><button type="submit">Enviar link de confirmação</button></div>
+                </form>
+            {% elif not usuario.email_confirmado_em %}
+                <p>O envio está indisponível até que o serviço de e-mail seja configurado.</p>
+            {% endif %}
+        </section>
+    </div>
+</main>
+</body>
+</html>

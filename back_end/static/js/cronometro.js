@@ -6,7 +6,7 @@
 const PAUSAR_AO_SAIR = false;
  
 // Nome com que a sessão fica guardada no navegador
-const CHAVE_ESTADO = "studymetrics-sessao-em-andamento";
+const CHAVE_ESTADO = window.StudyMetrics.chaveLocal("studymetrics-sessao-em-andamento");
  
 // =========================
 // ELEMENTOS DA PÁGINA
@@ -694,6 +694,7 @@ formResultado.addEventListener("submit", async function (evento) {
         window.StudyMetricsErros?.mostrarFormulario(formResultado, resultado.erro || 'Não foi possível salvar a sessão. Tente novamente.');
         return;
     }
+    window.StudyMetrics.notificarDados();
  
     formResultado.reset();
     formPlanejamento.reset();
@@ -886,6 +887,7 @@ async function excluirSessao(id) {
         if (!resposta.ok) {
             throw new Error(dados.erro);
         }
+        window.StudyMetrics.notificarDados();
 
         window.StudyMetricsAvisos.mostrar({ tipo: "sucesso", titulo: "Sessão excluída", mensagem: dados.mensagem });
 

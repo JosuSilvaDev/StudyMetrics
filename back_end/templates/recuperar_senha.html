@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ 'Nova senha' if redefinindo else 'Recuperar senha' }} | StudyMetrics</title>
+  <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="auth-pagina">
+  <button type="button" class="tema-botao auth-tema" data-alternar-tema aria-pressed="false">
+    <i class="bi bi-moon-stars" aria-hidden="true"></i><span data-tema-rotulo>Modo escuro</span>
+  </button>
+  <main class="auth-card">
+    <img class="auth-logo" src="{{ url_for('static', filename='img/Logotipo StudyMetrics em fundo transparente.png') }}" alt="StudyMetrics">
+    <h1>{{ 'Escolha uma nova senha' if redefinindo else 'Recuperar senha' }}</h1>
+    {% if indisponivel %}
+      <p role="status">A recuperação de senha por e-mail ainda não está configurada. Entre em contato com o responsável pelo StudyMetrics.</p>
+    {% elif invalido %}
+      <p class="auth-erro" role="alert">Este link é inválido ou expirou.</p>
+      <p class="auth-rodape"><a href="{{ url_for('recuperar_senha') }}">Solicitar outro link</a></p>
+    {% elif solicitar_operador %}
+      <p>Peça à administração do StudyMetrics um link de recuperação. O link será enviado ao e-mail confirmado da sua conta.</p>
+    {% elif redefinindo %}
+      <p class="auth-sub">Use de 8 a 128 caracteres.</p>
+      <p id="redefinicao-sem-link" class="auth-erro" role="alert" hidden>Abra o link completo recebido por e-mail.</p>
+      {% if erro %}<p class="auth-erro" role="alert">{{ erro }}</p>{% endif %}
+      <form id="form-redefinir-senha" method="post" action="{{ url_for('redefinir_senha') }}" {% if not token %}hidden{% endif %}>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="token" value="{{ token|default('') }}">
+          {% for campo, rotulo in [('senha', 'Nova senha'), ('confirmacao', 'Confirme a nova senha')] %}
+            <label for="{{ campo }}">{{ rotulo }}</label>
+            <div class="auth-senha">
+              <input id="{{ campo }}" name="{{ campo }}" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+              <button type="button" data-senha="{{ campo }}" aria-label="Mostrar {{ rotulo|lower }}" aria-pressed="false">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+          {% endfor %}
+        <button class="auth-enviar" type="submit">Salvar nova senha</button>
+      </form>
+      {% if not token %}<noscript>Ative o JavaScript para abrir o link recebido por e-mail.</noscript>{% endif %}
+    {% endif %}
+    <p class="auth-rodape"><a href="{{ url_for('login') }}">Voltar ao login</a></p>
+  </main>
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+  {% if redefinindo %}<script src="{{ url_for('static', filename='js/redefinir_senha.js') }}"></script>{% endif %}
+</body>
+</html>

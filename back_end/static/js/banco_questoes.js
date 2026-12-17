@@ -1,12 +1,11 @@
 "use strict";
 const obter = id => document.getElementById(id);
 const questoes = JSON.parse(obter("questoes").textContent);
-questoes.forEach(q => { q.fonte = "Apostila INSS"; q.tipo = "ce"; });
-const armazenamento = "studymetrics-banco-questoes";
+const armazenamento = window.StudyMetrics.chaveLocal("studymetrics-banco-questoes");
 const chave = q => JSON.stringify([q.fonte, q.materia, q.questao]);
 const respostas = new Map();
 const historicoRespostas = new Map();
-const chaveHistorico = "studymetrics-banco-respostas";
+const chaveHistorico = window.StudyMetrics.chaveLocal("studymetrics-banco-respostas");
 const salvas = new Set();
 const fonte = obter("fonte"), materia = obter("materia"), tipo = obter("tipo");
 const assuntoFiltro = obter("assunto-filtro");
@@ -45,6 +44,35 @@ try {
     } else if (valor && typeof valor.resposta === "string") historicoRespostas.set(id, valor);
   });
 } catch { aviso.textContent = "Não foi possível carregar o histórico deste navegador."; }
+
+// Cada clique tem um identificador estável para que uma repetição da entrega não duplique a contagem.
+const filaRespostas = window.StudyMetrics.chaveLocal('studymetrics-banco-fila');
+async function sincronizarRespostas() {
+  let fila;
+  try { fila = JSON.parse(localStorage.getItem(filaRespostas) || '[]'); } catch { return; }
+  for (const registro of fila.slice()) {
+    try {
+      // Completa tentativas enfileiradas por versões anteriores quando a questão ainda está disponível.
+      if (!registro.questao) registro.questao = questoes.find(q => chave(q) === registro.questao_chave);
+      const r = await fetch('/api/banco/respostas', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(registro)});
+      if (!r.ok) throw new Error();
+      const resultado = await r.json();
+      if (resultado.erro_chave) { salvas.add(resultado.erro_chave); atualizarIcone(); }
+      window.StudyMetrics.notificarDados();
+      fila = JSON.parse(localStorage.getItem(filaRespostas) || '[]').filter(item => item.id !== registro.id);
+      localStorage.setItem(filaRespostas, JSON.stringify(fila));
+    } catch { aviso.textContent = 'Resposta pendente de sincronização. Reabra o banco de questões para tentar novamente.'; return; }
+  }
+}
+function enviarResposta(q, valor) {
+  try {
+    const fila = JSON.parse(localStorage.getItem(filaRespostas) || '[]');
+    fila.push({id: crypto.randomUUID(), questao_chave: chave(q), resposta: valor, criado_em: new Date().toISOString(), questao: q});
+    localStorage.setItem(filaRespostas, JSON.stringify(fila));
+    sincronizarRespostas();
+  } catch { aviso.textContent = 'Não foi possível guardar a resposta para sincronização.'; }
+}
+sincronizarRespostas();
 
 function registrarResposta(q, valor) {
   const id = chave(q);
@@ -105,7 +133,7 @@ function mostrarHistorico() {
 }
 obter("abrir-historico").addEventListener("click", mostrarHistorico);
 obter("fechar-historico").addEventListener("click", () => obter("historico-banco").close());
-function mapa(nome) { return new Map(JSON.parse(localStorage.getItem(nome) || "[]")); }
+function mapa(nome) { return new Map(JSON.parse(localStorage.getItem(window.StudyMetrics.chaveLocal(nome)) || "[]")); }
 function atualizarIcone() {
   const salva = lista[indice] && salvas.has(chave(lista[indice]));
   caderno.setAttribute("aria-pressed", String(!!salva));
@@ -124,7 +152,7 @@ async function sincronizar() {
     // Os dados locais só são removidos após todas as gravações serem confirmadas.
     const antigas = mapa('studymetrics-caderno-local');
     for (const [, q] of antigas) await gravar({tipo:'ce', ...q});
-    if (antigas.size) localStorage.removeItem('studymetrics-caderno-local');
+    if (antigas.size) localStorage.removeItem(window.StudyMetrics.chaveLocal('studymetrics-caderno-local'));
     sincronizado = true;
   } catch { aviso.textContent = 'Não foi possível sincronizar o Caderno de Erros. Tente novamente.'; }
   atualizarIcone();
@@ -212,7 +240,7 @@ function mostrar(foco=false) {
   const area=obter('respostas'); area.replaceChildren();
   if(q) {
     const alternativas = q.tipo === 'mc' ? Object.entries(q.alternativas || {}).sort() : [['Certo','Certo'],['Errado','Errado']];
-    alternativas.forEach(([valor,texto]) => { const botao=document.createElement('button'); botao.type='button'; botao.textContent=q.tipo==='mc' ? `${valor}) ${texto}` : texto; botao.disabled=marcada!==undefined; botao.setAttribute('aria-pressed',String(marcada===valor)); if (marcada===valor && marcada!==q.resposta_correta) botao.dataset.incorreta='true'; botao.addEventListener('click', () => { const salva = registrarResposta(q, valor); mostrar(); obter('resultado').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); if (!salva) aviso.textContent='Não foi possível guardar o histórico neste navegador.'; if (salvas.has(chave(q))) gravar(q).catch(() => { aviso.textContent='Não foi possível atualizar a resposta no Caderno de Erros.'; }); }); area.append(botao); });
+    alternativas.forEach(([valor,texto]) => { const botao=document.createElement('button'); botao.type='button'; botao.textContent=q.tipo==='mc' ? `${valor}) ${texto}` : texto; botao.disabled=marcada!==undefined; botao.setAttribute('aria-pressed',String(marcada===valor)); if (marcada===valor && marcada!==q.resposta_correta) botao.dataset.incorreta='true'; botao.addEventListener('click', () => { const salva = registrarResposta(q, valor); enviarResposta(q, valor); mostrar(); obter('resultado').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); if (!salva) aviso.textContent='Não foi possível guardar o histórico neste navegador.'; if (salvas.has(chave(q))) gravar(q).catch(() => { aviso.textContent='Não foi possível atualizar a resposta no Caderno de Erros.'; }); }); area.append(botao); });
   }
   const resultado=obter('resultado'); resultado.hidden=!q || marcada===undefined; resultado.dataset.correta=String(!!q && marcada===q.resposta_correta);
   obter('resultado-titulo').textContent=resultado.hidden ? '' : (marcada===q.resposta_correta ? 'Resposta correta!' : 'Não foi desta vez');
@@ -353,7 +381,7 @@ obter('notificacao-form').addEventListener('submit', async evento => {
   } finally { botao.disabled = false; }
 });
 obter('notificacao-descricao').addEventListener('input', evento => evento.target.setCustomValidity(''));
-obter('comentario-form').addEventListener('submit', e => { e.preventDefault(); try {const campo=obter('novo-comentario'), m=mapa('studymetrics-comentarios'), id=chave(lista[indice]); m.set(id,[...(m.get(id)||[]),campo.value.trim()]); localStorage.setItem('studymetrics-comentarios',JSON.stringify([...m])); campo.value=''; listarComentarios(); aviso.textContent='Comentário salvo neste navegador.';} catch {aviso.textContent='Não foi possível salvar o comentário.';} });
+obter('comentario-form').addEventListener('submit', e => { e.preventDefault(); try {const campo=obter('novo-comentario'), m=mapa('studymetrics-comentarios'), id=chave(lista[indice]); m.set(id,[...(m.get(id)||[]),campo.value.trim()]); localStorage.setItem(window.StudyMetrics.chaveLocal('studymetrics-comentarios'),JSON.stringify([...m])); campo.value=''; listarComentarios(); aviso.textContent='Comentário salvo neste navegador.';} catch {aviso.textContent='Não foi possível salvar o comentário.';} });
 obter('arquivo').addEventListener('change', async e => {
   const arquivo=e.target, status=obter('importacao'); if(!arquivo.files[0]) return;
   try {

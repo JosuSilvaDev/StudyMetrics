@@ -9,7 +9,7 @@
     <a
         class="logo"
         href="{{ url_for('index') }}"
-        aria-label="StudyMetrics, início"
+        aria-label="{{ nome_sistema() }}, início"
     >
         <img
             class="marca-studymetrics"
@@ -103,9 +103,10 @@
             <span>Revisões</span>
         </a>
 
+        {% set em_seguranca = request.endpoint in ('seguranca_perfil', 'alterar_senha_perfil', 'enviar_confirmacao_perfil', 'confirmar_email_perfil') %}
         <a
             href="{{ url_for('pagina_perfil') }}"
-            class="menu-item{% if request.endpoint == 'pagina_perfil' %} ativo{% endif %}"
+            class="menu-item{% if request.endpoint == 'pagina_perfil' or em_seguranca %} ativo{% endif %}"
             {% if request.endpoint == 'pagina_perfil' %}
                 aria-current="page"
             {% endif %}
@@ -113,10 +114,23 @@
             <i class="bi bi-person-circle" aria-hidden="true"></i>
             <span>Perfil</span>
         </a>
+        {% if request.endpoint == 'pagina_perfil' or em_seguranca %}
+        <a href="{{ url_for('seguranca_perfil') }}" class="menu-item menu-subitem{% if em_seguranca %} ativo{% endif %}" {% if em_seguranca %}aria-current="page"{% endif %}>
+            <i class="bi bi-shield-lock" aria-hidden="true"></i>
+            <span>Segurança da conta</span>
+        </a>
+        {% endif %}
     </nav>
 
     <!-- Controle de aparência no rodapé do menu lateral -->
     <div class="sidebar-rodape">
+        <span class="sidebar-rodape-label">{{ current_user.nome }}</span>
+        {% if current_user.permissao == 'administrador' %}
+        <a href="{{ url_for('admin.visao') }}" class="menu-item{% if request.blueprint == 'admin' %} ativo{% endif %}" {% if request.endpoint == 'admin.visao' %}aria-current="page"{% endif %}>
+            <i class="bi bi-shield-lock" aria-hidden="true"></i><span>Painel administrativo</span>
+        </a>
+        {% endif %}
+        <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="tema-botao"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Sair da conta</span></button></form>
         <span class="sidebar-rodape-label">APARÊNCIA</span>
 
         <button

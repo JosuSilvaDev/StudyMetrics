@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Banco de Questões | StudyMetrics</title>
-    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    {% include '_tema.html' %}
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -211,7 +211,7 @@
     </div>
         <noscript>Ative o JavaScript para responder às questões.</noscript>
     </main>
-<script type="application/json" id="questoes">{% include '_banco_questoes.json' %}</script>
+<script type="application/json" id="questoes">{{ questoes|tojson }}</script>
     <script src="{{ url_for('static', filename='js/banco_questoes.js', v='20261210-7') }}"></script>
 </body>
 </html>

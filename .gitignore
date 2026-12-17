@@ -63,6 +63,10 @@ db.sqlite3-journal
 
 # Flask stuff:
 instance/
+back_end/database/studymetrics-backup-antes-auth-*.sqlite3
+back_end/database/studymetrics-backup-antes-multiusuario-*.sqlite3
+back_end/database/studymetrics-backup-antes-isolamento-*.db
+back_end/database/backups/
 .webassets-cache
 
 # Scrapy stuff:

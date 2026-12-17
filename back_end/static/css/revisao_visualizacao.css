@@ -1,0 +1,165 @@
+﻿.revisao-visualizacao { display:flex; gap:8px; margin-top:18px; }
+.revisao-visualizacao button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:9px 16px; border:1px solid var(--sm-borda, #dbe6eb); border-radius:10px; background:var(--sm-superficie, #fff); color:var(--sm-texto, #17364f); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.revisao-visualizacao button[aria-pressed="true"] { background:#174ea6; border-color:#174ea6; color:#fff; }
+.revisao-visualizacao button:focus-visible, .revisao-grupo summary:focus-visible { outline:3px solid #66b2ff; outline-offset:2px; }
+.lista-revisoes.revisoes-em-lista { grid-template-columns:minmax(0,1fr); gap:10px; }
+.revisao-grupo { min-width:0; border:1px solid var(--sm-borda, #dbe6eb); border-radius:14px; background:var(--sm-superficie, #fff); color:var(--sm-texto, #17364f); }
+.revisao-grupo summary { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 18px; list-style:none; cursor:pointer; }
+.revisao-grupo summary::-webkit-details-marker { display:none; }
+.revisao-grupo-nomes { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; min-width:0; overflow-wrap:anywhere; }
+.revisao-grupo-nomes strong { color:var(--sm-texto, #17364f); }
+.revisao-grupo-resumo { display:flex; align-items:center; gap:12px; flex-wrap:wrap; color:var(--sm-suave, #64748b); font-size:12px; }
+.revisao-grupo[open] summary .bi-chevron-down { transform:rotate(180deg); }
+.revisao-grupo-conteudo { padding:0 18px 18px; border-top:1px solid var(--sm-borda, #dbe6eb); }
+.revisao-grupo-conteudo p { margin:14px 0; color:var(--sm-suave, #64748b); font-size:13px; }
+.revisao-grupo-questoes { margin:0 0 18px; padding-left:22px; color:var(--sm-texto, #17364f); font-size:13px; overflow-wrap:anywhere; }
+.revisao-grupo-questoes li + li { margin-top:8px; }
+.revisao-grupo-conteudo .btn-iniciar-revisao { min-height:44px; }
+@media(max-width:600px) { .revisao-grupo summary { align-items:flex-start; flex-direction:column; gap:8px; } .revisao-grupo-resumo { width:100%; justify-content:space-between; } .revisao-grupo-conteudo .btn-iniciar-revisao { width:100%; } }
+.revisao-geral { margin-top: 18px; min-height: 44px; }
+
+/* Tipografia e interação das matérias, nos dois modos de visualização. */
+.revisao-grupo, .card-revisao {
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.revisao-grupo-nomes, .card-revisao h3 { align-items:center; }
+.card-revisao h3 { display:flex; gap:12px; }
+.revisao-materia-icone {
+    display:inline-flex; align-items:center; justify-content:center; flex:none;
+    width:38px; height:38px; border-radius:11px;
+    background:#e5f1fc; color:#175b9b; font-size:18px;
+    transition:background-color .18s ease, color .18s ease;
+}
+.revisao-grupo-nomes strong, .card-revisao h3 { color:#163b5e; }
+.revisao-grupo-resumo, .card-revisao .descricao-revisao { color:#516d84; }
+.revisao-grupo summary .bi-chevron-down { transition:transform .18s ease; }
+@media (hover:hover) {
+    .revisao-grupo:hover, .card-revisao:hover {
+        transform:translateY(-2px); border-color:#72aee2;
+        box-shadow:0 8px 22px rgba(23,78,166,.12);
+    }
+    .revisao-grupo:hover .revisao-materia-icone, .card-revisao:hover .revisao-materia-icone {
+        background:#cde8fb; color:#0b5593;
+    }
+}
+:root[data-tema="escuro"] .revisao-grupo-nomes strong,
+:root[data-tema="escuro"] .card-revisao h3 { color:#e5f4ff; }
+:root[data-tema="escuro"] .revisao-grupo-resumo,
+:root[data-tema="escuro"] .card-revisao .descricao-revisao { color:#c2dae9; }
+:root[data-tema="escuro"] .revisao-materia-icone { background:#1b4c73; color:#a8d9ff; }
+@media (hover:hover) {
+    :root[data-tema="escuro"] .revisao-grupo:hover,
+    :root[data-tema="escuro"] .card-revisao:hover { border-color:#83c8ff; box-shadow:0 8px 22px rgba(0,10,28,.25); }
+    :root[data-tema="escuro"] .revisao-grupo:hover .revisao-materia-icone,
+    :root[data-tema="escuro"] .card-revisao:hover .revisao-materia-icone { background:#28618e; color:#e8f6ff; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .revisao-grupo, .card-revisao, .revisao-materia-icone, .revisao-grupo summary .bi-chevron-down { transition:none; }
+    .revisao-grupo:hover, .card-revisao:hover { transform:none; }
+}
+
+/* Mesmo controle segmentado usado na página de matérias. */
+.revisao-visualizacao { display:inline-flex; gap:0; padding:4px; border-radius:15px; background:#eaf1f6; }
+.revisao-visualizacao button { min-width:115px; border:0; border-radius:12px; background:transparent; color:#405a70; box-shadow:none; }
+.revisao-visualizacao button[aria-pressed="true"] { background:#174ea6; color:#fff; }
+.revisao-visualizacao button:not([aria-pressed="true"]):hover { background:#dceaf5; color:#174ea6; }
+:root[data-tema="escuro"] .revisao-visualizacao { background:#153b5b; }
+:root[data-tema="escuro"] .revisao-visualizacao button { color:#d7e9f5; }
+:root[data-tema="escuro"] .revisao-visualizacao button[aria-pressed="true"] { background:#174ea6; color:#fff; }
+:root[data-tema="escuro"] .revisao-visualizacao button:not([aria-pressed="true"]):hover { background:#205076; color:#fff; }
+.icone-resumo .bi { font-size:22px; color:#175b9b; }
+:root[data-tema="escuro"] .icone-resumo .bi { color:#9bd4ff; }
+
+.revisao-visualizacao button {
+    transition: background-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.revisao-visualizacao button[aria-pressed="true"] { box-shadow:0 3px 9px rgba(10,54,112,.2); }
+.revisao-visualizacao button:active, .revisao-geral:active { transform:scale(.97); }
+.icone-resumo .bi { display:inline-block; transition:transform .2s ease, color .2s ease; }
+@media (hover:hover) {
+    .card-resumo-revisao:hover .icone-resumo .bi { transform:translateY(-2px); color:#168bd0; }
+    .revisao-visualizacao button:hover { transform:translateY(-1px); }
+}
+@media (prefers-reduced-motion:reduce) {
+    .revisao-visualizacao button, .icone-resumo .bi { transition:none; }
+    .revisao-visualizacao button:hover, .revisao-visualizacao button:active,
+    .revisao-geral:active, .card-resumo-revisao:hover .icone-resumo .bi { transform:none; }
+}
+
+/* A seleção desliza entre as duas opções do controle segmentado. */
+.revisao-visualizacao { position:relative; isolation:isolate; }
+.revisao-visualizacao::before {
+    content:""; position:absolute; z-index:-1; top:4px; bottom:4px; left:4px;
+    width:calc((100% - 8px) / 2); border-radius:12px; background:#174ea6;
+    box-shadow:0 3px 9px rgba(10,54,112,.2);
+    transition:transform .25s ease;
+}
+.revisao-visualizacao:has([data-visualizacao="lista"][aria-pressed="true"])::before { transform:translateX(100%); }
+.revisao-visualizacao button { flex:1 1 0; }
+.revisao-visualizacao button[aria-pressed="true"],
+:root[data-tema="escuro"] .revisao-visualizacao button[aria-pressed="true"] { background:transparent; box-shadow:none; }
+@media (prefers-reduced-motion:reduce) { .revisao-visualizacao::before { transition:none; } }
+
+.revisao-visualizacao::before { background:#16a6b6; }
+.revisao-visualizacao button:not([aria-pressed="true"]):hover { color:#087f8c; }
+:root[data-tema="escuro"] .revisao-visualizacao button:not([aria-pressed="true"]):hover { color:#8ce9ed; }
+
+.revisao-visualizacao::before { background:#174ea6; }
+.revisao-visualizacao:has(button:active)::before { background:#16a6b6; }
+.revisao-visualizacao button:not([aria-pressed="true"]):hover { color:#174ea6; }
+:root[data-tema="escuro"] .revisao-visualizacao button:not([aria-pressed="true"]):hover { color:#fff; }
+@media (hover:hover) {
+    .revisao-visualizacao:has(button:hover)::before { background:#16a6b6; }
+}
+
+.revisao-visualizacao { padding:0; overflow:hidden; }
+.revisao-visualizacao::before { top:0; bottom:0; left:0; width:50%; border-radius:0; box-shadow:none; }
+.revisao-visualizacao button { border:0; border-radius:0; }
+
+@media (hover:hover) {
+    .card-revisao .acoes-revisao .btn-iniciar-revisao:hover,
+    .card-revisao .acoes-revisao .btn-secundario:hover,
+    :root[data-tema="escuro"] .card-revisao .acoes-revisao .btn-iniciar-revisao:hover,
+    :root[data-tema="escuro"] .card-revisao .acoes-revisao .btn-secundario:hover {
+        background:#16a6b6; border-color:#16a6b6; color:#fff;
+    }
+}
+
+/* Superfícies e detalhes dos cards de revisão. */
+.card-revisao { background:#f8fbfd; border:1px solid #d7e6ee; border-top:3px solid #36a9b6; box-shadow:0 6px 18px rgba(15,42,67,.06); }
+.card-revisao.prioridade-alta { border-top-color:#36a9b6; }
+.card-revisao .badge-materia { background:#e3f3f3; color:#17616b; }
+.card-revisao .badge-prioridade.alta { background:#fff0eb; color:#a53527; }
+.card-revisao .badge-prioridade.hoje { background:#fff3d9; color:#815500; }
+:root[data-tema="escuro"] .card-revisao { background:#102d52; border:1px solid #285072; border-top:3px solid #36a9b6; }
+:root[data-tema="escuro"] .card-revisao .badge-materia { background:#174c5c; color:#b8f0eb; }
+:root[data-tema="escuro"] .card-revisao .badge-prioridade.alta { background:#593840; color:#ffd0c8; }
+:root[data-tema="escuro"] .card-revisao .badge-prioridade.hoje { background:#564924; color:#ffe3a1; }
+
+/* Vidro fosco e sombra para destacar os cards da superfície da página. */
+.card-revisao {
+    background:rgba(248, 252, 255, .82);
+    border-color:rgba(151, 190, 210, .65);
+    box-shadow:0 14px 30px rgba(15, 42, 67, .13), inset 0 1px 0 rgba(255, 255, 255, .8);
+    -webkit-backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
+}
+:root[data-tema="escuro"] .card-revisao {
+    background:rgba(16, 45, 82, .78);
+    border-color:rgba(103, 163, 195, .48);
+    box-shadow:0 16px 32px rgba(0, 12, 30, .32), inset 0 1px 0 rgba(190, 232, 242, .12);
+}
+@media (hover:hover) {
+    .card-revisao:hover { box-shadow:0 20px 36px rgba(15, 42, 67, .18), inset 0 1px 0 rgba(255, 255, 255, .8); }
+    :root[data-tema="escuro"] .card-revisao:hover { box-shadow:0 22px 40px rgba(0, 12, 30, .4), inset 0 1px 0 rgba(190, 232, 242, .16); }
+}
+
+/* Espaçamento das opções no seletor de revisão. */
+.modal-modo-conteudo h2 { margin:0 0 24px; line-height:1.3; }
+.modos-revisao { gap:16px; }
+.modo-revisao { min-height:120px; padding:22px; }
+@media(max-width:800px) {
+    .modal-modo-conteudo h2 { margin-bottom:20px; }
+    .modos-revisao { gap:10px; }
+    .modo-revisao { min-height:80px; padding:16px 20px; }
+}

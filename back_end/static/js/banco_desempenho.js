@@ -81,9 +81,9 @@ async function carregarDesempenho() {
   try {
     const resposta = await fetch('/api/banco/questoes');
     if (!resposta.ok) throw new Error();
-    const originais = (await resposta.json()).map(q => ({ ...q, fonte: 'Apostila INSS', tipo: 'ce' }));
-    const importadas = JSON.parse(localStorage.getItem('studymetrics-banco-questoes') || '[]');
-    const anteriores = JSON.parse(localStorage.getItem('studymetrics-banco-respostas') || '[]');
+    const originais = await resposta.json();
+    const importadas = JSON.parse(localStorage.getItem(window.StudyMetrics.chaveLocal('studymetrics-banco-questoes')) || '[]');
+    const anteriores = JSON.parse(localStorage.getItem(window.StudyMetrics.chaveLocal('studymetrics-banco-respostas')) || '[]');
     if (!Array.isArray(importadas) || !Array.isArray(anteriores)) throw new Error();
     const questoes = new Map([...originais, ...importadas].map(q => [chaveQuestao(q), q]));
     const unicos = new Map();

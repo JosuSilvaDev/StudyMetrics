@@ -1,0 +1,6 @@
+{% extends 'admin_base.html' %}
+{% from '_admin_macros.html' import atividades, paginacao with context %}
+{% set titulo = 'Registro de atividades' %}
+{% block conteudo %}
+<section class="perfil-painel">{{ atividades(linhas) }}{{ paginacao(pagina, ultima, total) }}</section>
+{% endblock %}

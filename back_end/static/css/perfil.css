@@ -25,6 +25,16 @@
 [hidden] { display: none !important; }
 .perfil-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
 .perfil-painel { padding: 26px 28px; }
+.perfil-metas { margin-top: 24px; }
+.perfil-seguranca-link { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; color: var(--sm-texto, #173249); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.perfil-seguranca-feedback { margin: 0 0 16px; padding: 12px 16px; border-inline-start: 3px solid #0d8c7c; color: var(--sm-texto, #173249); }
+.perfil-seguranca-feedback.erro { border-inline-start-color: #b33c42; }
+.perfil-email-conta { overflow-wrap: anywhere; font-weight: 600; }
+.admin-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 16px; }
+.admin-resumo dd { margin: 6px 0 0; font-size: 1.8rem; font-weight: 700; }
+.admin-tabela { overflow-x: auto; }
+.admin-tabela th[scope="row"] { background: transparent; text-transform: none; }
+.perfil-metas > form > small { display: block; margin-top: 16px; color: var(--sm-suave, #64748b); font-size: 12px; }
 .painel-titulo { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
 .perfil-campo { margin-top: 17px; }
 .perfil-campo label, .motivacoes legend { display: block; color: #344b5e; font-size: 12px; font-weight: 600; margin-bottom: 8px; }

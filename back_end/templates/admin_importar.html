@@ -1,0 +1,31 @@
+{% extends 'admin_base.html' %}
+{% from '_admin_macros.html' import csrf, confirmacao with context %}
+{% set titulo = 'Importar questões' %}
+{% block conteudo %}
+<p class="admin-voltar"><a href="{{ url_for('admin.questoes') }}">Voltar às questões</a></p>
+<section class="perfil-painel admin-editor">
+    <h2>Arquivo JSON</h2>
+    <p>Selecione um arquivo de até 1 MB ou cole uma lista no formato do Banco de Questões. As matérias precisam existir no catálogo compartilhado.</p>
+    <form method="post" enctype="multipart/form-data">
+        {{ csrf() }}
+        <div class="perfil-campo"><label for="arquivo">Arquivo</label><input type="file" id="arquivo" name="arquivo" accept=".json,application/json"></div>
+        <div class="perfil-campo"><label for="conteudo">Conteúdo JSON</label><textarea id="conteudo" name="conteudo" rows="8" spellcheck="false">{{ conteudo|default('') }}</textarea></div>
+        <button class="admin-botao" type="submit" name="acao" value="prever">Gerar prévia</button>
+    </form>
+</section>
+{% if previa %}
+<section class="perfil-painel perfil-metas">
+    <h2>Prévia da importação</h2>
+    <p>{{ total }} válidas · {{ invalidas|length }} inválidas · {{ duplicadas|length }} duplicadas</p>
+    {% if invalidas %}<ul class="admin-erros">{% for posicao, motivo in invalidas %}<li>Questão {{ posicao }} · {{ motivo }}</li>{% endfor %}</ul>{% endif %}
+    {% if duplicadas %}<p>Possíveis duplicatas nas posições {{ duplicadas|join(', ') }}.</p>{% endif %}
+    {% if total %}
+    <form method="post" enctype="multipart/form-data">
+        {{ csrf() }}<input type="hidden" name="previa" value="{{ previa }}"><textarea hidden name="conteudo">{{ conteudo }}</textarea>
+        {{ confirmacao('Importar somente as questões válidas como rascunho.') }}
+        <button class="admin-botao" type="submit" name="acao" value="importar">Confirmar importação</button>
+    </form>
+    {% else %}<p>Nenhuma questão nova pode ser importada com este conteúdo.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

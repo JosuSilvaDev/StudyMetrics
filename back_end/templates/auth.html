@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ 'Entrar' if modo == 'login' else 'Criar conta' }} | StudyMetrics</title>
+  <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="auth-pagina">
+  <button type="button" class="tema-botao auth-tema" data-alternar-tema aria-pressed="false"><i class="bi bi-moon-stars" aria-hidden="true"></i><span data-tema-rotulo>Modo escuro</span></button>
+  <main class="auth-card">
+    <img class="auth-logo" src="{{ url_for('static', filename='img/Logotipo StudyMetrics em fundo transparente.png') }}" alt="StudyMetrics">
+    <h1>{{ 'Entre na sua conta' if modo == 'login' else 'Crie sua conta' }}</h1>
+    <p class="auth-sub">{{ 'Acompanhe seus estudos de onde parou.' if modo == 'login' else 'Comece a organizar sua jornada de estudos.' }}</p>
+    {% if erro %}<p class="auth-erro" role="alert">{{ erro }}</p>{% endif %}
+    {% for mensagem in get_flashed_messages(category_filter=['sucesso']) %}<p role="status">{{ mensagem }}</p>{% endfor %}
+    {% if request.args.get('cadastrado') %}<p role="status">Conta criada. Entre com seu e-mail e senha.</p>{% endif %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if modo == 'cadastro' %}<label for="nome">Nome completo</label><input id="nome" name="nome" autocomplete="name" minlength="2" maxlength="200" required value="{{ request.form.get('nome', '') }}">{% endif %}
+      <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required value="{{ request.form.get('email', '') }}">
+      <label for="senha">Senha</label><div class="auth-senha"><input id="senha" name="senha" type="password" autocomplete="{{ 'current-password' if modo == 'login' else 'new-password' }}" minlength="8" maxlength="128" required><button type="button" data-senha="senha" aria-label="Mostrar senha" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
+      {% if modo == 'login' %}<div class="auth-opcoes"><label><input type="checkbox" name="lembrar" value="1"> Lembrar de mim</label><a href="{{ url_for('recuperar_senha') }}">Esqueci minha senha</a></div>{% endif %}
+      {% if modo == 'cadastro' %}
+      <small>A senha deve ter pelo menos 8 caracteres.</small>
+      <label for="confirmacao">Confirme a senha</label><div class="auth-senha"><input id="confirmacao" name="confirmacao" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button type="button" data-senha="confirmacao" aria-label="Mostrar confirmação de senha" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
+      {% endif %}
+      <button class="auth-enviar" type="submit">{{ 'Entrar' if modo == 'login' else 'Criar conta' }}</button>
+    </form>
+    <p class="auth-rodape">{% if modo == 'login' %}Ainda não tem conta? <a href="{{ url_for('cadastro') }}">Criar conta</a>{% else %}Já tem conta? <a href="{{ url_for('login') }}">Entrar</a>{% endif %}</p>
+  </main>
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body></html>

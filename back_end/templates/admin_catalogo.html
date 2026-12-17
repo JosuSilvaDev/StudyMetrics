@@ -1,0 +1,25 @@
+{% extends 'admin_base.html' %}
+{% from '_admin_macros.html' import paginacao with context %}
+{% set em_materias = tipo == 'materias' %}
+{% set destino = 'admin.materia' if em_materias else 'admin.concurso' %}
+{% set titulo = 'Matérias compartilhadas' if em_materias else 'Concursos e editais' %}
+{% block conteudo %}
+<div class="admin-acoes"><a class="admin-botao" href="{{ url_for(destino) }}">{{ 'Cadastrar matéria' if em_materias else 'Cadastrar concurso' }}</a></div>
+<section class="perfil-painel">
+    {% if linhas %}
+    <div class="admin-tabela" tabindex="0" role="region" aria-label="{{ titulo }}">
+        <table class="tabela-materias"><thead><tr>
+            <th scope="col">{{ 'Matéria' if em_materias else 'Órgão e cargo' }}</th>
+            {% if not em_materias %}<th scope="col">Ano</th><th scope="col">Banca</th><th scope="col">Atualizado em (UTC)</th>{% endif %}
+            <th scope="col">Situação</th><th scope="col">Questões</th>
+        </tr></thead><tbody>{% for item in linhas %}<tr>
+            <td><a href="{{ url_for(destino, id=item.id) }}">{{ item.nome if em_materias else item.sigla ~ ' · ' ~ item.cargo }}</a></td>
+            {% if not em_materias %}<td>{{ item.ano }}</td><td>{{ item.banca or '—' }}</td><td>{{ item.atualizado_em }}</td>{% endif %}
+            <td>{{ ('Ativa' if item.ativa else 'Inativa') if em_materias else ('Disponível' if item.situacao == 'disponivel' else 'Arquivado') }}</td>
+            <td>{{ item.questoes }}</td>
+        </tr>{% endfor %}</tbody></table>
+    </div>
+    {% else %}<p>Nenhum registro no catálogo.</p>{% endif %}
+    {{ paginacao(pagina, ultima, total) }}
+</section>
+{% endblock %}

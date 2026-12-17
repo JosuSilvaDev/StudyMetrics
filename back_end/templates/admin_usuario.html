@@ -1,0 +1,49 @@
+{% extends 'admin_base.html' %}
+{% from '_admin_macros.html' import csrf, confirmacao with context %}
+{% set titulo = conta.nome %}
+{% block conteudo %}
+<p class="admin-voltar"><a href="{{ url_for('admin.usuarios') }}">Voltar a usuários</a></p>
+<div class="admin-colunas">
+    <section class="perfil-painel">
+        <h2>Dados da conta</h2>
+        <dl class="admin-detalhes">
+            <dt>E-mail de login</dt><dd>{{ conta.email }}</dd>
+            <dt>Cadastro (UTC)</dt><dd>{{ conta.criado_em }}</dd>
+            <dt>Último acesso (UTC)</dt><dd>{{ conta.ultimo_acesso or 'Sem registro' }}</dd>
+            <dt>E-mail</dt><dd>{{ 'Confirmado' if conta.email_confirmado_em else 'Pendente' }}</dd>
+            <dt>Permissão</dt><dd>{{ 'Administrador' if conta.permissao == 'administrador' else 'Estudante' }}</dd>
+            <dt>Situação</dt><dd>{{ 'Arquivada' if conta.arquivado_em else ('Ativa' if conta.ativo else 'Bloqueada') }}</dd>
+        </dl>
+    </section>
+    <section class="perfil-painel">
+        <h2>Gerenciar acesso</h2>
+        {% if conta.id|string == current_user.id %}
+        <p>Peça a outro administrador para alterar sua conta.</p>
+        {% elif conta.arquivado_em %}
+        <p>A conta está arquivada. Os dados de estudo foram preservados.</p>
+        {% else %}
+        <form method="post">
+            {{ csrf() }}
+            <div class="perfil-campo"><label for="acao">Ação</label><select name="acao" id="acao" required>
+                <option value="">Selecione</option>
+                {% if conta.ativo %}<option value="bloquear">Bloquear conta</option>{% else %}<option value="desbloquear">Desbloquear conta</option>{% endif %}
+                {% if conta.permissao == 'administrador' %}<option value="rebaixar">Alterar para estudante</option>{% else %}<option value="promover">Alterar para administrador</option>{% endif %}
+                {% if not conta.acesso_dados %}<option value="arquivar">Arquivar conta</option>{% endif %}
+            </select></div>
+            <p>Arquivar desativa o login e mantém o histórico de estudo vinculado à conta.</p>
+            {{ confirmacao('Confirmo a ação selecionada para esta conta.') }}
+            <button class="admin-botao" type="submit">Aplicar ação</button>
+        </form>
+        {% endif %}
+        {% if smtp and conta.ativo and conta.email_confirmado_em %}
+        <form class="perfil-metas" method="post" action="{{ url_for('admin.redefinir_usuario', id=conta.id) }}">
+            {{ csrf() }}
+            {{ confirmacao('Confirmo o envio do link de redefinição para o e-mail confirmado desta conta.') }}
+            <button class="admin-botao" type="submit">Enviar link de redefinição</button>
+        </form>
+        {% else %}
+        <p class="admin-nota">Redefinição por e-mail disponível para contas ativas com endereço confirmado e SMTP configurado.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

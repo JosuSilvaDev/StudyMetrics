@@ -1,0 +1,19 @@
+{% extends 'admin_base.html' %}
+{% from '_admin_macros.html' import csrf, entrada with context %}
+{% set titulo = 'Configurações' %}
+{% block conteudo %}
+<div class="admin-colunas">
+    <section class="perfil-painel"><h2>Identidade do sistema</h2>
+        <form method="post">{{ csrf() }}
+            {{ entrada('nome', 'Nome do sistema', nome_sistema(), requerido=true) }}
+            <button class="admin-botao" type="submit" name="acao" value="salvar">Salvar nome</button>
+        </form>
+    </section>
+    <section class="perfil-painel"><h2>Serviço de e-mail</h2>
+        {% if smtp %}
+        <p>SMTP configurado. O teste envia uma mensagem ao e-mail da sua conta.</p>
+        <form method="post">{{ csrf() }}<button class="admin-botao" type="submit" name="acao" value="testar">Enviar e-mail de teste</button></form>
+        {% else %}<p>SMTP não configurado. O envio de confirmação está indisponível.</p>{% endif %}
+    </section>
+</div>
+{% endblock %}

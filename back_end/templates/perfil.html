@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    {% include '_tema.html' %}
     <script defer src="{{ url_for('static', filename='js/erros-campos.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,6 +47,17 @@
         </div>
         <div class="perfil-acoes"><p id="perfil-status" role="status" aria-live="polite"></p><button type="submit" id="salvar-perfil"><i class="bi bi-check2"></i> Salvar alterações</button></div>
     </form>
+    <section class="perfil-painel perfil-metas" aria-labelledby="perfil-metas-titulo">
+        <div class="painel-titulo"><div class="icone-bloco suave"><i class="bi bi-calendar-check"></i></div><div><h2 id="perfil-metas-titulo">Metas diárias de estudo</h2><p>Defina quanto pretende estudar e quantas questões quer responder por dia.</p></div></div>
+        <form id="form-metas-perfil">
+            <div class="perfil-form-grid">
+                <div class="perfil-campo"><label for="perfil-meta-minutos">Tempo de estudo por dia (minutos)</label><input id="perfil-meta-minutos" type="number" min="1" max="1440" step="1" required><small>Por exemplo, 180 minutos equivalem a 3 horas.</small></div>
+                <div class="perfil-campo"><label for="perfil-meta-questoes">Questões por dia</label><input id="perfil-meta-questoes" type="number" min="1" max="10000" step="1" required></div>
+            </div>
+            <small>As alterações valem a partir da semana atual e aparecem no dashboard.</small>
+            <div class="perfil-acoes"><p id="perfil-metas-status" role="status" aria-live="polite"></p><button type="submit" id="salvar-metas-perfil" disabled><i class="bi bi-check2"></i> Salvar metas</button></div>
+        </form>
+    </section>
 </main>
 <script src="{{ url_for('static', filename='js/perfil.js') }}"></script>
 </body>

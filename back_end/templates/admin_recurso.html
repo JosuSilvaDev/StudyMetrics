@@ -1,0 +1,94 @@
+{% extends 'admin_base.html' %}
+{% from '_admin_macros.html' import csrf, entrada, confirmacao with context %}
+{% set titulos = {'materia': 'Matéria compartilhada', 'concurso': 'Concurso e edital', 'questao': 'Questão compartilhada'} %}
+{% set titulo = titulos[tipo] %}
+{% block conteudo %}
+{% set retorno = {'materia':'admin.materias','concurso':'admin.concursos','questao':'admin.questoes'} %}
+<p class="admin-voltar"><a href="{{ url_for(retorno[tipo]) }}">Voltar à lista</a></p>
+{% if item.id and tipo == 'questao' %}
+<details class="perfil-painel admin-editor">
+    <summary>Visualizar questão</summary>
+    <p>{{ item.questao }}</p>
+    {% if alternativas %}<ul class="admin-erros">{% for letra, opcao in alternativas|dictsort %}<li>{{ letra }}. {{ opcao }}</li>{% endfor %}</ul>{% endif %}
+    <p>Gabarito · {{ item.resposta_correta }}</p>
+    {% if item.observacao %}<p>{{ item.observacao }}</p>{% endif %}
+</details>
+{% endif %}
+<section class="perfil-painel admin-editor{% if item.id and tipo == 'questao' %} perfil-metas{% endif %}">
+    <h2>{{ 'Editar registro' if item.id else 'Novo registro' }}</h2>
+    <form method="post">
+        {{ csrf() }}
+        {% if tipo == 'materia' %}
+            {{ entrada('nome', 'Nome', request.form.get('nome', item.nome|default('')), requerido=true) }}
+            <label class="admin-confirmacao"><input name="ativa" type="checkbox" value="1" {% if item.ativa|default(true) %}checked{% endif %}> Ativa no catálogo</label>
+        {% elif tipo == 'concurso' %}
+            <div class="admin-grupo">
+            {% for campo, rotulo in [('orgao','Órgão'),('sigla','Sigla'),('cargo','Cargo'),('banca','Banca'),
+                                     ('ano','Ano'),('numero','Número do edital'),('url','Link do edital'),('base','Referência')] %}
+                {{ entrada(campo, rotulo, request.form.get(campo, item[campo]|default('')), 'url' if campo=='url' else ('number' if campo=='ano' else 'text'), campo in ('orgao','sigla','cargo','ano','url')) }}
+            {% endfor %}
+            </div>
+            <div class="perfil-campo"><label for="situacao">Situação</label><select name="situacao" id="situacao">
+                <option value="disponivel">Disponível no catálogo</option>
+                <option value="arquivado" {% if item.situacao == 'arquivado' %}selected{% endif %}>Arquivado</option>
+            </select></div>
+        {% else %}
+            <div class="perfil-campo"><label for="questao">Enunciado</label><textarea name="questao" id="questao" rows="5" required>{{ request.form.get('questao', item.questao|default('')) }}</textarea></div>
+            <div class="admin-grupo">
+                <div class="perfil-campo"><label for="materia_id">Matéria</label><select name="materia_id" id="materia_id" required>
+                    <option value="">Selecione</option>
+                    {% for m in materias %}<option value="{{ m.id }}" {% if request.form.get('materia_id', item.materia_id|string) == m.id|string %}selected{% endif %}>{{ m.nome }}</option>{% endfor %}
+                </select></div>
+                <div class="perfil-campo"><label for="concurso_id">Concurso (opcional)</label><select name="concurso_id" id="concurso_id">
+                    <option value="">Sem vínculo</option>
+                    {% for c in concursos %}<option value="{{ c.id }}" {% if request.form.get('concurso_id', item.concurso_id|string) == c.id|string %}selected{% endif %}>{{ c.sigla }} · {{ c.cargo }} ({{ c.ano }})</option>{% endfor %}
+                </select></div>
+                {% for campo, rotulo in [('assunto','Assunto'),('fonte','Fonte'),('banca','Banca'),('ano','Ano')] %}
+                    {{ entrada(campo, rotulo, request.form.get(campo, item[campo]|default('')), 'number' if campo == 'ano' else 'text', campo == 'fonte') }}
+                {% endfor %}
+                <div class="perfil-campo"><label for="tipo">Tipo</label><select name="tipo" id="tipo">
+                    <option value="ce">Certo ou errado</option>
+                    <option value="mc" {% if request.form.get('tipo',item.tipo|default('ce')) == 'mc' %}selected{% endif %}>Múltipla escolha</option>
+                </select></div>
+                {{ entrada('resposta_correta', 'Gabarito (Certo, Errado ou letra A a E)', request.form.get('resposta_correta',item.resposta_correta|default('')), requerido=true) }}
+            </div>
+            <fieldset class="admin-alternativas"><legend>Alternativas de múltipla escolha</legend>
+                {% for letra in 'ABCDE' %}{{ entrada(letra, 'Alternativa ' ~ letra ~ (' (opcional)' if letra == 'E' else ''), request.form.get(letra, alternativas.get(letra, ''))) }}{% endfor %}
+            </fieldset>
+            <div class="perfil-campo"><label for="observacao">Comentário do gabarito</label><textarea name="observacao" id="observacao" rows="3">{{ request.form.get('observacao', item.observacao|default('')) }}</textarea></div>
+            <label class="admin-confirmacao"><input name="publicada" type="checkbox" value="1" {% if item.publicada %}checked{% endif %}> Publicada no banco compartilhado</label>
+        {% endif %}
+        <button class="admin-botao" type="submit" name="acao" value="salvar">Salvar</button>
+    </form>
+</section>
+{% if item.id and tipo in ('materia', 'questao') %}
+<details class="perfil-painel perfil-metas">
+    <summary>Excluir {{ 'matéria' if tipo == 'materia' else 'questão' }}</summary>
+    <p>{{ 'Matérias com questões ou editais vinculados devem ser desativadas. Somente matérias sem vínculos podem ser excluídas.' if tipo == 'materia' else 'A questão será retirada do banco compartilhado. As respostas e anotações das contas serão preservadas.' }}</p>
+    <form method="post">{{ csrf() }}{{ confirmacao('Confirmo a exclusão do catálogo.') }}
+        <button class="admin-botao admin-perigo" type="submit" name="acao" value="excluir">Excluir do catálogo</button>
+    </form>
+</details>
+{% endif %}
+{% if item.id and tipo == 'concurso' %}
+<section class="perfil-painel perfil-metas">
+    <h2>Matérias e assuntos do edital</h2>
+    {% for vinculo in vinculos %}
+    <details class="admin-vinculo"><summary>{{ vinculo.nome }}</summary>
+        <ul>{% for assunto in vinculo.assuntos|lista_assuntos %}<li>{{ assunto }}</li>{% endfor %}</ul>
+        <form method="post">{{ csrf() }}<input type="hidden" name="materia_id" value="{{ vinculo.materia_id }}">
+            {{ confirmacao('Remover a matéria deste edital. As cópias nos planos de estudo serão preservadas.') }}
+            <button class="admin-botao admin-perigo" type="submit" name="acao" value="desvincular">Remover vínculo</button>
+        </form>
+    </details>
+    {% else %}<p>Nenhuma matéria vinculada.</p>{% endfor %}
+    <form method="post">{{ csrf() }}
+        <div class="perfil-campo"><label for="materia_id">Matéria para adicionar ou atualizar</label><select id="materia_id" name="materia_id" required>
+            <option value="">Selecione</option>{% for m in materias %}<option value="{{ m.id }}">{{ m.nome }}</option>{% endfor %}
+        </select></div>
+        <div class="perfil-campo"><label for="assuntos">Assuntos do edital (um por linha)</label><textarea id="assuntos" name="assuntos" rows="4" required></textarea></div>
+        <button class="admin-botao" type="submit" name="acao" value="vincular">Salvar vínculo</button>
+    </form>
+</section>
+{% endif %}
+{% endblock %}

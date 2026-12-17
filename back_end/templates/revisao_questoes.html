@@ -2,7 +2,7 @@
 <html lang="pt-br">
  
 <head>
-    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    {% include '_tema.html' %}
     <script defer src="{{ url_for('static', filename='js/erros-campos.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,7 +29,7 @@
         <div class="rv-topo">
             <button type="button" class="tema-botao tema-botao-avulso" data-alternar-tema aria-pressed="false" aria-label="Ativar modo escuro"><i class="bi bi-moon-stars" aria-hidden="true"></i><span data-tema-rotulo>Modo escuro</span></button>
  
-            <a href="revisao.html" class="rv-btn rv-btn-ghost">
+            <a href="revisao.html" id="rv_sair" class="rv-btn rv-btn-ghost">
                 <i class="bi bi-arrow-left"></i>
                 Sair da revisão
             </a>
@@ -84,8 +84,8 @@
                 <p id="rv_enunciado" class="rv-enunciado"></p>
                   <div id="rv_alternativas"></div>
  
-                <div class="rv-campo">
-                    <label for="rv_sua_resposta">Sua resposta (opcional)</label>
+                <div class="rv-campo" id="rv_campo_texto">
+                    <label for="rv_sua_resposta">Sua resposta</label>
  
                     <input
                         type="text"
@@ -93,62 +93,14 @@
                         placeholder="Ex: Alternativa C"
                         autocomplete="off"
                     >
+                    <small>A resposta será comparada ao gabarito, sem diferenciar maiúsculas de minúsculas.</small>
                 </div>
  
+                <p id="rv_erro_resposta" class="rv-erro-resposta" role="alert"></p>
                 <button type="button" id="rv_btn_mostrar" class="rv-btn rv-btn-primario">
-                    <i class="bi bi-eye"></i>
-                    Mostrar resposta
+                    Próxima questão <i class="bi bi-arrow-right" aria-hidden="true"></i>
                 </button>
- 
-                <!-- Aparece depois de clicar em "Mostrar resposta" -->
-                <div id="rv_gabarito" class="rv-gabarito oculto">
- 
-                    <div class="rv-resp-grid">
- 
-                        <div class="rv-resp">
-                            <span class="rv-rotulo">
-                                <i class="bi bi-person"></i>
-                                Sua resposta
-                            </span>
-                            <strong id="rv_texto_sua"></strong>
-                        </div>
- 
-                        <div class="rv-resp rv-resp-correta">
-                            <span class="rv-rotulo">
-                                <i class="bi bi-check-circle-fill"></i>
-                                Resposta correta
-                            </span>
-                            <strong id="rv_texto_correta"></strong>
-                        </div>
- 
-                    </div>
- 
-                    <div id="rv_linha_obs" class="rv-obs">
-                        <span class="rv-rotulo">
-                            <i class="bi bi-lightbulb-fill"></i>
-                            O que você aprendeu
-                        </span>
-                        <p id="rv_texto_obs"></p>
-                    </div>
- 
-                    <p class="rv-pergunta">Você acertou esta questão?</p>
- 
-                    <div class="rv-botoes">
- 
-                        <button type="button" id="rv_btn_errei" class="rv-btn rv-btn-erro">
-                            <i class="bi bi-x-lg"></i>
-                            Errei
-                        </button>
- 
-                        <button type="button" id="rv_btn_acertei" class="rv-btn rv-btn-ok">
-                            <i class="bi bi-check-lg"></i>
-                            Acertei
-                        </button>
- 
-                    </div>
- 
-                </div>
- 
+
             </section>
  
  
@@ -185,18 +137,19 @@
  
                 </div>
  
+                <div id="rv_raio_x" class="rv-raio-x"><h3>Questões que você errou</h3><div id="rv_lista_erros"></div></div>
                 <p id="rv_res_salvo" class="rv-salvo"></p>
  
                 <div class="rv-acoes">
  
                     <a href="revisao.html" class="rv-btn rv-btn-primario">
                         <i class="bi bi-arrow-left"></i>
-                        Voltar às revisões
+                        Finalizar revisão
                     </a>
  
                     <button type="button" id="rv_btn_novamente" class="rv-btn rv-btn-contorno">
                         <i class="bi bi-arrow-repeat"></i>
-                        Revisar novamente
+                        Iniciar outra revisão
                     </button>
  
                 </div>
@@ -214,8 +167,7 @@
                 <h2>Nenhuma questão para revisar</h2>
  
                 <p>
-                    Não há questões pendentes neste assunto. Marque mais erros
-                    para revisão no Caderno de Erros ou volte à lista de revisões.
+                    Não há questões disponíveis para esta revisão. Volte à lista de revisões ou registre novos erros.
                 </p>
  
                 <div class="rv-acoes">
@@ -239,6 +191,7 @@
  
  
     <!-- ================= JAVASCRIPT ================= -->
+    <script src="{{ url_for('static', filename='js/avisos.js') }}"></script>
     <script src="static/js/revisao_questoes.js"></script>
  
 </body>

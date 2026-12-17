@@ -1,0 +1,34 @@
+{% extends 'admin_base.html' %}
+{% from '_admin_macros.html' import entrada, paginacao with context %}
+{% set titulo = 'Usuários' %}
+{% block conteudo %}
+<form class="admin-filtros" method="get">
+    {{ entrada('q', 'Nome ou e-mail', request.args.get('q', ''), 'search') }}
+    {% for campo, rotulo, opcoes in [
+        ('estado', 'Situação', [('', 'Todas'), ('ativas','Ativas'), ('bloqueadas','Bloqueadas'), ('arquivadas','Arquivadas')]),
+        ('papel', 'Permissão', [('', 'Todas'), ('estudante','Estudante'), ('administrador','Administrador')]),
+        ('ordem', 'Ordenar por', [('recentes','Mais recentes'), ('antigas','Mais antigas'), ('nome','Nome')])
+    ] %}
+    <div class="perfil-campo"><label for="{{ campo }}">{{ rotulo }}</label><select name="{{ campo }}" id="{{ campo }}">
+        {% for valor, legenda in opcoes %}<option value="{{ valor }}" {% if request.args.get(campo) == valor %}selected{% endif %}>{{ legenda }}</option>{% endfor %}
+    </select></div>
+    {% endfor %}
+    <button class="admin-botao" type="submit">Filtrar</button>
+</form>
+<section class="perfil-painel">
+    {% if linhas %}
+    <div class="admin-tabela" tabindex="0" role="region" aria-label="Contas cadastradas">
+        <table class="tabela-materias"><thead><tr>
+            <th scope="col">Conta</th><th scope="col">Cadastro (UTC)</th><th scope="col">Situação</th>
+            <th scope="col">E-mail</th><th scope="col">Permissão</th>
+        </tr></thead><tbody>{% for conta in linhas %}<tr>
+            <td><a href="{{ url_for('admin.usuario', id=conta.id) }}">{{ conta.nome }}</a><small>{{ conta.email }}</small></td>
+            <td>{{ conta.criado_em }}</td><td>{{ 'Arquivada' if conta.arquivado_em else ('Ativa' if conta.ativo else 'Bloqueada') }}</td>
+            <td>{{ 'Confirmado' if conta.email_confirmado_em else 'Pendente' }}</td>
+            <td>{{ 'Administrador' if conta.permissao == 'administrador' else 'Estudante' }}</td>
+        </tr>{% endfor %}</tbody></table>
+    </div>
+    {% else %}<p>Nenhuma conta corresponde aos filtros.</p>{% endif %}
+    {{ paginacao(pagina, ultima, total) }}
+</section>
+{% endblock %}

@@ -5,6 +5,7 @@
 const parametros = new URLSearchParams(window.location.search);
  
 const materia = (parametros.get("materia") || "").trim();
+const materiaId = (parametros.get("materia_id") || "").trim();
 const assunto = (parametros.get("assunto") || "").trim();
 const modo = parametros.get("modo") || "";
 const quantidade = Number(parametros.get("quantidade")) || 10;
@@ -29,14 +30,6 @@ const enunciado = document.getElementById("rv_enunciado");
 const inputResposta = document.getElementById("rv_sua_resposta");
 const btnMostrar = document.getElementById("rv_btn_mostrar");
  
-const gabarito = document.getElementById("rv_gabarito");
-const textoSua = document.getElementById("rv_texto_sua");
-const textoCorreta = document.getElementById("rv_texto_correta");
-const linhaObs = document.getElementById("rv_linha_obs");
-const textoObs = document.getElementById("rv_texto_obs");
- 
-const btnErrei = document.getElementById("rv_btn_errei");
-const btnAcertei = document.getElementById("rv_btn_acertei");
 const btnNovamente = document.getElementById("rv_btn_novamente");
  
 // =========================
@@ -45,6 +38,17 @@ const btnNovamente = document.getElementById("rv_btn_novamente");
 let questoes = [];   // questões sorteadas
 let indice = 0;      // questão atual
 let respostas = [];  // { erro_id, acertou } de cada questão respondida
+
+document.getElementById("rv_sair").addEventListener("click", async function (evento) {
+    if (!questoes.length || indice >= questoes.length) return;
+    evento.preventDefault();
+    const confirmou = await window.StudyMetricsAvisos.confirmar({
+        titulo: "Sair da revisão?",
+        mensagem: "As respostas desta revisão ainda não foram salvas.",
+        acao: "Sair da revisão"
+    });
+    if (confirmou) window.location.href = this.href;
+});
  
 // =========================
 // INICIAR
@@ -57,11 +61,13 @@ async function iniciar() {
     try {
         const consulta = new URLSearchParams({
             materia: materia,
+            materia_id: materiaId,
             assunto: assunto,
             limite: quantidade
         });
  
         const resposta = await fetch("/api/revisoes/questoes?" + consulta.toString());
+        if (!resposta.ok) throw new Error("Não foi possível carregar as questões.");
         questoes = await resposta.json();
     } catch (erro) {
         console.error("Erro ao carregar questões:", erro);
@@ -84,13 +90,10 @@ async function iniciar() {
 function mostrarQuestao() {
     const questao = questoes[indice];
  
-    const acertos = respostas.filter(r => r.acertou).length;
-    const erros = respostas.length - acertos;
- 
     contador.textContent = "Questão " + (indice + 1) + " de " + questoes.length;
-    placar.textContent = acertos + " acertos · " + erros + " erros";
+    placar.textContent = respostas.length + " respondidas";
     barra.style.width = Math.round((indice / questoes.length) * 100) + "%";
- 
+
     tagMateria.textContent = questao.materia;
     tagAssunto.textContent = questao.assunto;
     enunciado.textContent = questao.questao;
@@ -102,76 +105,52 @@ function mostrarQuestao() {
     } else if (questao.tipo === "ce") {
         opcoes = [["Certo", "Certo"], ["Errado", "Errado"]];
     }
+    // Registros antigos podem ter apenas a letra do gabarito, sem alternativas salvas.
+    const alternativasAusentes = !opcoes.length && /^[a-e]$/i.test((questao.resposta_correta || "").trim());
+    if (alternativasAusentes) {
+        opcoes = ["A", "B", "C", "D", "E"].map(letra => [letra, ""]);
+        const aviso = document.createElement("p");
+        aviso.className = "rv-alternativas-aviso";
+        aviso.textContent = "As alternativas desta questão não foram salvas. Consulte a questão original e selecione a letra escolhida.";
+        alternativas.append(aviso);
+    }
+    if (!opcoes.length && /^(certo|errado)$/i.test((questao.resposta_correta || "").trim())) {
+        opcoes = [["Certo", "Certo"], ["Errado", "Errado"]];
+    }
     opcoes.forEach(([valor, texto]) => {
         const label = document.createElement("label");
         label.style.display = "block";
         const radio = document.createElement("input");
         radio.type = "radio"; radio.name = "rv_opcao"; radio.value = valor;
         radio.addEventListener("change", () => { inputResposta.value = valor; });
-        label.append(radio, document.createTextNode(questao.tipo === "mc" ? ` ${valor}) ${texto}` : ` ${texto}`));
+        label.append(radio, document.createTextNode(alternativasAusentes ? ` ${valor}` : questao.tipo === "mc" ? ` ${valor}) ${texto}` : ` ${texto}`));
         alternativas.append(label);
     });
  
     inputResposta.value = "";
-    inputResposta.readOnly = false;
- 
-    gabarito.classList.add("oculto");
-    btnMostrar.classList.remove("oculto");
- 
-    inputResposta.focus();
+    document.getElementById("rv_campo_texto").hidden = opcoes.length > 0;
+    document.getElementById("rv_erro_resposta").textContent = "";
+    btnMostrar.textContent = indice === questoes.length - 1 ? "Finalizar revisão" : "Próxima questão";
+    if (!opcoes.length) inputResposta.focus();
 }
- 
-// =========================
-// MOSTRAR A RESPOSTA CORRETA
-// =========================
+
+function normalizarResposta(valor) {
+    return String(valor || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR");
+}
+
 btnMostrar.addEventListener("click", function () {
+    const resposta = inputResposta.value.trim();
+    if (!resposta) {
+        document.getElementById("rv_erro_resposta").textContent = "Selecione ou informe uma resposta para continuar.";
+        return;
+    }
     const questao = questoes[indice];
- 
-    textoSua.textContent = inputResposta.value.trim() || "(não informada)";
-    textoCorreta.textContent = questao.resposta_correta;
- 
-    if (questao.observacao && questao.observacao.trim()) {
-        textoObs.textContent = questao.observacao;
-        linhaObs.classList.remove("oculto");
-    } else {
-        linhaObs.classList.add("oculto");
-    }
- 
-    inputResposta.readOnly = true;
-    document.querySelectorAll('#rv_alternativas input').forEach(input => { input.disabled = true; });
- 
-    btnMostrar.classList.add("oculto");
-    gabarito.classList.remove("oculto");
-});
- 
-// =========================
-// ACERTEI / ERREI
-// =========================
-function registrar(acertou) {
-    // Guarda a escolha do estudante por ID; o servidor usará a última resposta
-    // para determinar se cada questão permanece pendente de revisão.
-    respostas.push({
-        erro_id: questoes[indice].id,
-        acertou: acertou
-    });
- 
+    respostas.push({erro_id: questao.id, acertou: normalizarResposta(resposta) === normalizarResposta(questao.resposta_correta), resposta});
     indice++;
- 
-    if (indice < questoes.length) {
-        mostrarQuestao();
-    } else {
-        finalizar();
-    }
-}
- 
-btnAcertei.addEventListener("click", function () {
-    registrar(true);
+    if (indice < questoes.length) mostrarQuestao();
+    else finalizar();
 });
- 
-btnErrei.addEventListener("click", function () {
-    registrar(false);
-});
- 
+
 // =========================
 // FINALIZAR: MOSTRA E SALVA O RESULTADO
 // =========================
@@ -189,6 +168,23 @@ async function finalizar() {
     document.getElementById("rv_res_erros").textContent = erros;
     document.getElementById("rv_res_pct").textContent = pct + "%";
  
+    const listaErros = document.getElementById("rv_lista_erros");
+    listaErros.replaceChildren();
+    const erradas = respostas.filter(r => !r.acertou);
+    if (!erradas.length) {
+        listaErros.textContent = "Você acertou todas as questões.";
+    }
+    for (const resultado of erradas) {
+        const questao = questoes.find(q => q.id === resultado.erro_id);
+        const item = document.createElement("article"); item.className = "rv-erro-item";
+        const titulo = document.createElement("strong"); titulo.textContent = questao.questao;
+        const sua = document.createElement("p"); sua.textContent = "Sua resposta: " + resultado.resposta;
+        const correta = document.createElement("p"); correta.textContent = "Resposta correta: " + questao.resposta_correta;
+        item.append(titulo, sua, correta);
+        if (questao.observacao) { const obs = document.createElement("p"); obs.textContent = questao.observacao; item.append(obs); }
+        listaErros.append(item);
+    }
+
     const textoSalvo = document.getElementById("rv_res_salvo");
  
     areaResultado.classList.remove("oculto");

@@ -1,261 +1,114 @@
-// =========================
-// ELEMENTOS DA PÁGINA
-// =========================
+﻿"use strict";
 const listaRevisoes = document.getElementById("lista_revisoes");
 const filtroRevisoes = document.getElementById("filtro_revisoes");
-const tabelaProximas = document.getElementById("tabela_proximas");
 const modal = document.getElementById("escolher_modo_revisao");
- 
-let grupos = [];            // assuntos com questões pendentes
-let grupoEscolhido = null;  // assunto escolhido em "Iniciar revisão"
- 
-// Evita que um texto digitado vire código HTML
+const botoesVisualizacao = document.querySelectorAll("[data-visualizacao]");
+let grupos = [];
+let grupoEscolhido = null;
+let visualizacao = "lista";
+const chaveVisualizacao = window.StudyMetrics.chaveLocal("studymetrics-revisao-visualizacao");
+try {
+    const salva = localStorage.getItem(chaveVisualizacao);
+    if (salva === "cards" || salva === "lista") visualizacao = salva;
+} catch (_) {}
 function escapar(texto) {
-    const div = document.createElement("div");
-    div.textContent = texto ?? "";
-    return div.innerHTML;
+    const div = document.createElement("div"); div.textContent = texto ?? ""; return div.innerHTML;
 }
- 
-// Data guardada pelo banco (UTC) -> data local
-function formatarData(criadoEm) {
-    return new Date(criadoEm.replace(" ", "T") + "Z")
-        .toLocaleDateString("pt-BR");
+// Ícones decorativos usam somente classes fixas; matérias desconhecidas recebem o livro.
+function iconeMateria(materia) {
+    const nome = String(materia || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const opcoes = [
+        [/portugues|redacao|literatura/, "bi-journal-text"],
+        [/matematica|raciocinio|logica/, "bi-calculator"],
+        [/informatica|computacao|tecnologia|programacao/, "bi-laptop"],
+        [/direito|legislacao|normas/, "bi-bank"],
+        [/previdenc|seguridade|servico social/, "bi-shield-check"],
+        [/administracao|gestao|recursos humanos/, "bi-people"],
+        [/contabilidade|financas|economia|estatistica/, "bi-bar-chart"],
+        [/geografia|atualidades|historia/, "bi-globe-americas"],
+        [/ingles|espanhol|idiomas/, "bi-translate"],
+        [/etica|filosofia/, "bi-lightbulb"]
+    ];
+    const classe = opcoes.find(([padrao]) => padrao.test(nome))?.[1] || "bi-book";
+    return `<span class="revisao-materia-icone" aria-hidden="true"><i class="bi ${classe}"></i></span>`;
 }
- 
-// "2026-10-14" -> "14/10/2026"
-function formatarDataIso(iso) {
-    const partes = iso.split("-");
-    return partes[2] + "/" + partes[1] + "/" + partes[0];
-}
- 
-function textoEtapa(g) {
-    return "R" + g.etapa + " • " + g.intervalo +
-        (g.intervalo === 1 ? " dia" : " dias");
-}
- 
-// Situação da revisão: atrasada, hoje, prioridade alta ou futura
 function situacao(g) {
-    if (g.dias < 0) {
-        return { classe: "alta", texto: "Atrasada" };
-    }
- 
-    if (g.dias === 0) {
-        return { classe: "hoje", texto: "Hoje" };
-    }
- 
-    if (g.prioridade === "alta") {
-        return { classe: "alta", texto: "Prioridade alta" };
-    }
- 
-    return {
-        classe: "",
-        texto: g.dias === 1 ? "Amanhã" : "Em " + g.dias + " dias"
-    };
+    if ((g.atrasadas || 0) > 0 || g.dias < 0) return {classe:"alta", texto:"Atrasada"};
+    if ((g.para_hoje || 0) > 0 || g.dias === 0) return {classe:"hoje", texto:"Hoje"};
+    if (g.prioridade === "alta") return {classe:"alta", texto:"Prioridade alta"};
+    return {classe:"", texto:g.dias === 1 ? "Amanhã" : "Em " + g.dias + " dias"};
 }
- 
-// =========================
-// CARDS
-// =========================
 function desenharCards() {
     const filtro = filtroRevisoes.value;
- 
-    const visiveis = grupos.filter(function (g) {
-        if (filtro === "alta") return g.prioridade === "alta";
-        if (filtro === "hoje") return g.dias === 0;
-        if (filtro === "atrasadas") return g.dias < 0;
-        return true;
-    });
- 
-    if (visiveis.length === 0) {
-        listaRevisoes.innerHTML = `
-            <p>
-                Nenhuma revisão para mostrar. Marque erros com
-                "Adicionar às revisões" no
-                <a href="caderno_de_questos.html">Caderno de Erros</a>.
-            </p>`;
+    listaRevisoes.classList.toggle("revisoes-em-lista", visualizacao === "lista");
+    const visiveis = grupos.filter(g => filtro === "alta" ? g.prioridade === "alta" :
+        filtro === "hoje" ? (g.para_hoje || 0) > 0 || g.dias === 0 :
+        filtro === "atrasadas" ? (g.atrasadas || 0) > 0 || g.dias < 0 : true);
+    if (!visiveis.length) {
+        listaRevisoes.innerHTML = '<p>Nenhuma revisão para mostrar neste filtro.</p>';
         return;
     }
- 
-    listaRevisoes.innerHTML = visiveis.map(function (g) {
-        const indice = grupos.indexOf(g);
-        const sit = situacao(g);
- 
-        const desempenho = g.respondidas > 0
-            ? Math.round((g.acertos / g.respondidas) * 100) + "%"
-            : "-";
- 
-        const ultima = g.ultima ? formatarData(g.ultima) : "Nunca";
-        const palavra = g.pendentes === 1 ? "questão" : "questões";
- 
-        return `
-            <article class="card-revisao ${g.prioridade === "alta" ? "prioridade-alta" : ""}">
- 
-                <div class="card-revisao-topo">
- 
-                    <span class="badge-materia">
-                        ${escapar(g.materia)}
-                    </span>
- 
-                    <span class="badge-prioridade ${sit.classe}">
-                        ${sit.texto}
-                    </span>
- 
-                </div>
- 
-                <h3>
-                    ${escapar(g.assunto)}
-                </h3>
- 
-                <p class="descricao-revisao">
-                    ${g.pendentes} ${palavra} para revisar.
-                    Teste novamente seus conhecimentos.
-                </p>
- 
-                <div class="dados-revisao">
- 
-                    <div>
-                        <span>Etapa</span>
-                        <strong>${textoEtapa(g)}</strong>
-                    </div>
- 
-                    <div>
-                        <span>Desempenho</span>
-                        <strong>${desempenho}</strong>
-                    </div>
- 
-                    <div>
-                        <span>Última revisão</span>
-                        <strong>${ultima}</strong>
-                    </div>
- 
-                </div>
- 
-                <div class="acoes-revisao">
- 
-                    <a href="caderno_de_questos.html" class="btn-secundario">
-                        Ver erros
-                    </a>
- 
-                    <button
-                        type="button"
-                        class="btn-iniciar-revisao"
-                        data-indice="${indice}"
-                    >
-                        Iniciar revisão
-                    </button>
- 
-                </div>
- 
-            </article>`;
+    listaRevisoes.innerHTML = visiveis.map(g => {
+        const indice = grupos.indexOf(g), sit = situacao(g);
+        const contagem = `${g.pendentes} ${g.pendentes === 1 ? "questão pendente" : "questões pendentes"}`;
+        if (visualizacao === "lista") {
+            const questoes = (g.questoes || []).map(q => `<li>${escapar(q.enunciado)}</li>`).join("");
+            return `<details class="revisao-grupo"><summary><span class="revisao-grupo-nomes">${iconeMateria(g.materia)}<strong>${escapar(g.materia)}</strong></span>
+                <span class="revisao-grupo-resumo"><span>${contagem}</span><span class="badge-prioridade ${sit.classe}">${sit.texto}</span><i class="bi bi-chevron-down" aria-hidden="true"></i></span></summary>
+                <div class="revisao-grupo-conteudo"><ol class="revisao-grupo-questoes">${questoes}</ol>
+                <button type="button" class="btn-iniciar-revisao" data-indice="${indice}">Revisar matéria</button></div></details>`;
+        }
+        return `<article class="card-revisao ${g.prioridade === "alta" ? "prioridade-alta" : ""}">
+            <div class="card-revisao-topo"><span class="badge-materia">Matéria</span><span class="badge-prioridade ${sit.classe}">${sit.texto}</span></div>
+            <h3>${iconeMateria(g.materia)}${escapar(g.materia)}</h3><p class="descricao-revisao">${contagem} para revisar.</p>
+            <div class="acoes-revisao"><a href="caderno_de_questos.html" class="btn-secundario">Ver erros</a>
+            <button type="button" class="btn-iniciar-revisao" data-indice="${indice}">Revisar matéria</button></div></article>`;
     }).join("");
 }
- 
-// =========================
-// PRÓXIMAS REVISÕES
-// =========================
-function desenharProximas() {
-    const futuras = grupos.filter(g => g.dias > 0).slice(0, 10);
- 
-    if (futuras.length === 0) {
-        tabelaProximas.innerHTML =
-            '<tr><td colspan="5">Nenhuma revisão programada.</td></tr>';
-        return;
-    }
- 
-    tabelaProximas.innerHTML = futuras.map(function (g) {
-        return `
-            <tr>
-                <td>${formatarDataIso(g.vence)}</td>
-                <td>${escapar(g.materia)}</td>
-                <td>${escapar(g.assunto)}</td>
-                <td>R${g.etapa}</td>
-                <td>
-                    <span class="status-revisao">
-                        Programada
-                    </span>
-                </td>
-            </tr>`;
-    }).join("");
-}
- 
-// =========================
-// CARREGAR DADOS DO BANCO
-// =========================
 async function carregarResumo() {
     try {
-        const resposta = await fetch("/api/revisoes/resumo");
+        const resposta = await fetch("/api/revisoes/resumo", {cache:"no-store"});
+        if (!resposta.ok) throw new Error();
         const dados = await resposta.json();
- 
         document.getElementById("total_hoje").textContent = dados.para_hoje;
         document.getElementById("total_atrasadas").textContent = dados.atrasadas;
         document.getElementById("total_semana").textContent = dados.esta_semana;
         document.getElementById("total_concluidas").textContent = dados.concluidas;
- 
         grupos = dados.grupos;
- 
         desenharCards();
-        desenharProximas();
-    } catch (erro) {
-        console.error("Erro ao carregar revisões:", erro);
-    }
+    } catch (_) { listaRevisoes.innerHTML = '<p>Não foi possível carregar as revisões. Recarregue a página para tentar novamente.</p>'; }
 }
- 
+function atualizarVisualizacao() {
+    botoesVisualizacao.forEach(botao => botao.setAttribute("aria-pressed", String(botao.dataset.visualizacao === visualizacao)));
+    desenharCards();
+}
+botoesVisualizacao.forEach(botao => botao.addEventListener("click", () => {
+    visualizacao = botao.dataset.visualizacao;
+    try { localStorage.setItem(chaveVisualizacao, visualizacao); } catch (_) {}
+    atualizarVisualizacao();
+}));
+atualizarVisualizacao();
 filtroRevisoes.addEventListener("change", desenharCards);
- 
-// =========================
-// MODAL: ESCOLHER O MODO
-// =========================
-function fecharModal() {
-    modal.classList.add("oculto");
-    grupoEscolhido = null;
-}
- 
-// Clique em "Iniciar revisão": abre a janela de modos
-listaRevisoes.addEventListener("click", function (evento) {
+function fecharModal() { modal.classList.add("oculto"); grupoEscolhido = null; }
+listaRevisoes.addEventListener("click", evento => {
     const botao = evento.target.closest(".btn-iniciar-revisao");
- 
-    if (!botao) {
-        return;
-    }
- 
+    if (!botao) return;
     grupoEscolhido = grupos[Number(botao.dataset.indice)];
- 
-    if (grupoEscolhido) {
-        modal.classList.remove("oculto");
-    }
+    if (grupoEscolhido) modal.classList.remove("oculto");
 });
- 
-// Clique em um dos modos: abre a página das questões
-modal.addEventListener("click", function (evento) {
-    // Clicou no fundo escuro (fora da janela)
-    if (evento.target === modal) {
-        fecharModal();
-        return;
-    }
- 
+document.getElementById("revisao_geral").addEventListener("click", () => {
+    grupoEscolhido = {geral:true}; modal.classList.remove("oculto");
+});
+modal.addEventListener("click", evento => {
+    if (evento.target === modal) { fecharModal(); return; }
     const botao = evento.target.closest(".modo-revisao");
- 
-    if (!botao || !grupoEscolhido) {
-        return;
+    if (!botao || !grupoEscolhido) return;
+    const parametros = new URLSearchParams({quantidade:botao.dataset.quantidade, modo:botao.dataset.modo});
+    if (!grupoEscolhido.geral) {
+        parametros.set("materia_id", grupoEscolhido.materia_id);
+        parametros.set("materia", grupoEscolhido.materia);
     }
- 
-    // A página seguinte lê estes parâmetros para pedir ao servidor apenas
-    // questões do grupo e da quantidade escolhidos no modal.
-    const parametros = new URLSearchParams({
-        materia: grupoEscolhido.materia,
-        assunto: grupoEscolhido.assunto,
-        quantidade: botao.dataset.quantidade,
-        modo: botao.dataset.modo
-    });
- 
     window.location.href = "/revisao_questoes.html?" + parametros.toString();
 });
- 
-document.addEventListener("keydown", function (evento) {
-    if (evento.key === "Escape") {
-        fecharModal();
-    }
-});
- 
+document.addEventListener("keydown", evento => { if (evento.key === "Escape") fecharModal(); });
 carregarResumo();
-

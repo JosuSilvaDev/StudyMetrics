@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ titulo }} | {{ nome_sistema() }}</title>
+    {% include '_tema.html' %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    {% for arquivo in ('style', 'perfil', 'tema', 'admin') %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ arquivo ~ '.css') }}">
+    {% endfor %}
+    <script defer src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</head>
+<body>
+{% include '_sidebar.html' %}
+<main class="conteudo perfil-pagina painel-admin" id="conteudo-principal">
+    <header class="perfil-topo"><p>Painel administrativo · {{ nome_sistema() }}</p><h1>{{ titulo }}</h1></header>
+    <nav class="admin-nav" aria-label="Navegação administrativa">
+        {% for rota, icone, rotulo in [
+            ('visao','grid','Visão geral'), ('usuarios','people','Usuários'), ('questoes','journal-text','Questões'),
+            ('materias','book','Matérias'), ('concursos','briefcase','Concursos'),
+            ('configuracoes','gear','Configurações'), ('atividades','clock-history','Registro de atividades')
+        ] %}
+            <a href="{{ url_for('admin.' ~ rota) }}" {% if request.endpoint == 'admin.' ~ rota %}aria-current="page"{% endif %}>
+                <i class="bi bi-{{ icone }}" aria-hidden="true"></i>{{ rotulo }}
+            </a>
+        {% endfor %}
+    </nav>
+    {% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
+        <p class="perfil-seguranca-feedback {{ categoria }}" role="{{ 'alert' if categoria == 'erro' else 'status' }}">{{ mensagem }}</p>
+    {% endfor %}
+    {% if erro %}<p class="perfil-seguranca-feedback erro" role="alert">{{ erro }}</p>{% endif %}
+    <p id="admin-processando" class="perfil-seguranca-feedback" role="status" hidden>Processando…</p>
+    {% block conteudo %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro confirmacao(rotulo) %}
+<label class="admin-confirmacao"><input name="confirmar" type="checkbox" value="1" required> {{ rotulo }}</label>
+{% endmacro %}
+{% macro paginacao(pagina, ultima, total) %}
+<nav class="admin-paginacao" aria-label="Paginação">
+    <span>{{ total }} registro(s) · Página {{ pagina }} de {{ ultima }}</span>
+    {% if pagina > 1 %}<a href="{{ pagina_url(pagina - 1) }}">Anterior</a>{% endif %}
+    {% if pagina < ultima %}<a href="{{ pagina_url(pagina + 1) }}">Próxima</a>{% endif %}
+</nav>
+{% endmacro %}
+{% macro atividades(registros) %}
+    {% if registros %}
+    <div class="admin-tabela" tabindex="0" role="region" aria-label="Ações administrativas">
+        <table class="tabela-materias"><thead><tr><th scope="col">Quando (UTC)</th><th scope="col">Responsável</th><th scope="col">Ação</th><th scope="col">Recurso</th></tr></thead>
+        <tbody>{% for r in registros %}<tr><td>{{ r.criado_em }}</td><td>{{ r.ator or 'Operador local' }}</td>
+            <td>{{ r.acao|capitalize }}</td><td>{{ r.recurso }}{% if r.recurso_id %} #{{ r.recurso_id }}{% endif %}</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    {% else %}<p>Nenhuma ação administrativa registrada.</p>{% endif %}
+{% endmacro %}
+{% macro entrada(nome, rotulo, valor='', tipo='text', requerido=false) %}
+<div class="perfil-campo"><label for="{{ nome }}">{{ rotulo }}</label>
+<input id="{{ nome }}" name="{{ nome }}" type="{{ tipo }}" value="{{ valor if valor is not none else '' }}" {% if requerido %}required{% endif %}></div>
+{% endmacro %}

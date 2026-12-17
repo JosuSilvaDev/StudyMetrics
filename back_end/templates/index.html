@@ -2,7 +2,7 @@
 <html lang="pt-br">
  
 <head>
-    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    {% include '_tema.html' %}
     <script defer src="{{ url_for('static', filename='js/erros-campos.js') }}"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -200,6 +200,8 @@
  
  
 
+
+
 <!-- ================= HORAS + APROVEITAMENTO ================= -->
 <section class="db-linha db-linha-1">
 
@@ -308,6 +310,19 @@
 
 </section>
 
+            <section class="db-card metas-card" aria-labelledby="metas-titulo">
+    <div class="db-card-topo"><div><h2 id="metas-titulo">Metas semanais</h2><p class="db-card-sub">Acompanhe seu progresso de segunda a domingo</p></div>
+        <div class="metas-nav"><button type="button" id="metas-anterior" aria-label="Semana anterior">←</button><span id="metas-periodo">Carregando…</span><button type="button" id="metas-proxima" aria-label="Próxima semana">→</button></div>
+    </div>
+    <p id="metas-resumo" aria-live="polite"></p>
+    <div id="metas-dias" class="metas-dias"></div>
+    <details id="metas-edicao"><summary>Personalizar metas diárias</summary>
+        <form id="metas-form"><label>Tempo por dia (minutos)<input id="metas-minutos" type="number" min="1" max="1440" required></label><label>Questões por dia<input id="metas-questoes" type="number" min="1" max="10000" required></label><button type="submit">Salvar metas</button></form>
+        <p class="db-card-sub">As alterações valem a partir da semana atual.</p>
+    </details>
+    <p id="metas-aviso" role="status"></p>
+</section>
+
             <section class="db-linha">
                 <article class="db-card db-evolucao">
                     <div class="db-card-topo">
@@ -410,6 +425,7 @@
  
             </section>
  
+
         </div>
  
     </main>
@@ -417,6 +433,7 @@
     <!-- ================= JAVASCRIPT ================= -->
     <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/metas_semanais.js') }}"></script>
  
 </body>
 </html>

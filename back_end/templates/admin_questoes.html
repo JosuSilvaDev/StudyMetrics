@@ -1,0 +1,46 @@
+{% extends 'admin_base.html' %}
+{% from '_admin_macros.html' import entrada, paginacao with context %}
+{% set titulo = 'Questões compartilhadas' %}
+{% block conteudo %}
+<div class="admin-acoes">
+    <a class="admin-botao" href="{{ url_for('admin.questao') }}">Cadastrar questão</a>
+    <a href="{{ url_for('admin.importar_questoes') }}">Importar JSON</a>
+</div>
+<form method="get" class="admin-filtros">
+    {% for campo, rotulo in [('questao','Enunciado'),('assunto','Assunto'),('banca','Banca'),('ano','Ano')] %}
+        {{ entrada(campo, rotulo, request.args.get(campo, ''), 'number' if campo == 'ano' else 'search') }}
+    {% endfor %}
+    {% for campo, rotulo, opcoes in [
+        ('materia_id','Matéria', materias), ('concurso_id','Concurso', concursos), ('tipo','Tipo', [])
+    ] %}
+        <div class="perfil-campo"><label for="{{ campo }}">{{ rotulo }}</label><select name="{{ campo }}" id="{{ campo }}">
+            <option value="">Todos</option>
+            {% for opcao in opcoes %}
+            <option value="{{ opcao.id }}" {% if request.args.get(campo) == opcao.id|string %}selected{% endif %}>
+                {{ opcao.nome if campo == 'materia_id' else opcao.sigla ~ ' · ' ~ opcao.cargo ~ ' (' ~ opcao.ano ~ ')' }}
+            </option>
+            {% endfor %}
+            {% if campo == 'tipo' %}
+                {% for valor, legenda in [('ce','Certo ou errado'),('mc','Múltipla escolha')] %}
+                <option value="{{ valor }}" {% if request.args.get(campo) == valor %}selected{% endif %}>{{ legenda }}</option>
+                {% endfor %}
+            {% endif %}
+        </select></div>
+    {% endfor %}
+    <button class="admin-botao" type="submit">Filtrar</button>
+</form>
+<section class="perfil-painel">
+    {% if linhas %}
+    <div class="admin-tabela" tabindex="0" role="region" aria-label="Lista de questões">
+        <table class="tabela-materias"><thead><tr>
+            <th scope="col">Enunciado</th><th scope="col">Matéria</th><th scope="col">Concurso</th><th scope="col">Situação</th>
+        </tr></thead><tbody>{% for q in linhas %}<tr>
+            <td><a href="{{ url_for('admin.questao', id=q.id) }}">{{ q.questao|truncate(120) }}</a></td>
+            <td>{{ q.materia }}</td><td>{{ q.sigla or '—' }}</td>
+            <td>{{ 'Publicada' if q.publicada else 'Rascunho' }}</td>
+        </tr>{% endfor %}</tbody></table>
+    </div>
+    {% else %}<p>Nenhuma questão corresponde aos filtros.</p>{% endif %}
+    {{ paginacao(pagina, ultima, total) }}
+</section>
+{% endblock %}

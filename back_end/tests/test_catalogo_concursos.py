@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import database
 import app
+from auth_fixture import cliente_autenticado
 
 
 class CatalogoConcursosTest(unittest.TestCase):
@@ -15,7 +16,7 @@ class CatalogoConcursosTest(unittest.TestCase):
         self.anterior = database.DATABASE
         database.DATABASE = Path(self.temp.name) / 'estudos.db'
         database.init_db()
-        self.client = app.app.test_client()
+        self.client = cliente_autenticado(app.app)
 
     def tearDown(self):
         database.DATABASE = self.anterior

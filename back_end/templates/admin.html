@@ -1,0 +1,21 @@
+{% extends 'admin_base.html' %}
+{% from '_admin_macros.html' import atividades %}
+{% set titulo = 'Visão geral' %}
+{% block conteudo %}
+<form class="admin-filtros" method="get">
+    <div class="perfil-campo"><label for="dias">Período</label><select id="dias" name="dias">
+        {% for periodo in (7, 30, 90, 365) %}<option value="{{ periodo }}" {% if dias == periodo %}selected{% endif %}>Últimos {{ periodo }} dias</option>{% endfor %}
+    </select></div>
+    <button class="admin-botao" type="submit">Aplicar período</button>
+</form>
+<dl class="admin-resumo">
+    {% for nome, valor in contagens %}<div class="perfil-painel"><dt>{{ nome }}</dt><dd>{{ valor }}</dd></div>{% endfor %}
+</dl>
+<div class="admin-colunas">
+    <section class="perfil-painel"><h2>Atividade recente</h2>
+        {% if atividade %}<ul class="admin-atividade">{% for evento in atividade %}<li><span>{{ evento.tipo }}</span><time>{{ evento.criado_em }} UTC</time></li>{% endfor %}</ul>
+        {% else %}<p>Nenhuma atividade no período.</p>{% endif %}
+    </section>
+    <section class="perfil-painel"><h2>Ações administrativas recentes</h2>{{ atividades(registros) }}</section>
+</div>
+{% endblock %}

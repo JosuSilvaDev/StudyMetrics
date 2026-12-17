@@ -1,0 +1,29 @@
+* { box-sizing:border-box; }
+body.auth-pagina { min-height:100vh; margin:0; display:grid; place-items:center; padding:80px 20px 32px; background:var(--sm-fundo); color:var(--sm-texto); font-family:Geist,system-ui,sans-serif; }
+.auth-tema { position:absolute; top:20px; right:20px; }
+.auth-card { width:min(100%,440px); padding:38px; border-radius:22px; background:var(--sm-superficie); box-shadow:var(--sm-sombra); }
+.auth-logo { width:190px; max-width:100%; height:55px; object-fit:contain; object-position:left center; margin-bottom:18px; }
+.auth-card h1 { margin:0; font-size:1.8rem; letter-spacing:-.03em; }
+.auth-card p, .auth-card small { color:var(--sm-suave); line-height:1.5; }
+.auth-sub { margin:8px 0 25px; }
+.auth-card form { display:flex; flex-direction:column; gap:8px; }
+.auth-card form[hidden] { display: none; }
+.auth-card label { margin-top:10px; font-weight:600; font-size:.88rem; }
+.auth-card input { width:100%; min-width:0; height:48px; padding:0 13px; font:inherit; border:1px solid var(--sm-borda); border-radius:10px; background:var(--sm-fundo); color:var(--sm-texto); }
+.auth-card input:focus-visible, .auth-card button:focus-visible, .auth-card a:focus-visible { outline:3px solid #66b2ff; outline-offset:2px; }
+.auth-senha { display:flex; position:relative; }
+.auth-senha input { padding-right:52px; }
+.auth-senha button { position:absolute; right:2px; top:2px; height:44px; width:46px; border:0; background:transparent; color:var(--sm-suave); cursor:pointer; font-size:1.1rem; }
+.auth-original { margin-top:12px; color:var(--sm-suave); font-size:.85rem; }
+.auth-original summary { cursor:pointer; }
+.auth-original label, .auth-original small { display:block; margin:10px 0; }
+.auth-enviar { min-height:48px; margin-top:18px; border:0; border-radius:10px; background:#174ea6; color:white; font:inherit; font-weight:700; cursor:pointer; }
+.auth-enviar:hover { background:#126c9d; }
+.auth-card .auth-erro { color:#b4232c; }
+:root[data-tema="escuro"] .auth-card .auth-erro { color:#ffb4bc; }
+.auth-rodape { text-align:center; margin:24px 0 0; font-size:.9rem; }
+.auth-rodape a { color:var(--sm-marca); font-weight:700; }
+.auth-opcoes { display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; font-size:.85rem; }
+.auth-opcoes label { display:flex; gap:7px; align-items:center; font-weight:400; margin:0; }
+.auth-opcoes input { width:16px; height:16px; }
+@media(max-width:480px) { .auth-card { padding:28px 22px; } }

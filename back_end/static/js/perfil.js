@@ -73,4 +73,40 @@ document.addEventListener("DOMContentLoaded", () => {
     // Recalcula a contagem quando o dia muda, mesmo com a página aberta.
     setInterval(() => { if (perfilSalvo) atualizarResumo(perfilSalvo); }, 60000);
     carregar();
+
+    const formMetas = document.getElementById("form-metas-perfil");
+    const statusMetas = document.getElementById("perfil-metas-status");
+    const botaoMetas = document.getElementById("salvar-metas-perfil");
+    const minutos = document.getElementById("perfil-meta-minutos");
+    const questoes = document.getElementById("perfil-meta-questoes");
+    async function carregarMetas() {
+        try {
+            const resposta = await fetch("/api/metas-semanais", {cache: "no-store"});
+            if (!resposta.ok) throw new Error();
+            const metas = await resposta.json();
+            minutos.value = metas.meta_segundos / 60;
+            questoes.value = metas.meta_questoes;
+            botaoMetas.disabled = false;
+        } catch {
+            statusMetas.className = "erro";
+            statusMetas.textContent = "Não foi possível carregar as metas. Recarregue a página para tentar novamente.";
+        }
+    }
+    formMetas.addEventListener("submit", async evento => {
+        evento.preventDefault();
+        botaoMetas.disabled = true;
+        statusMetas.className = "";
+        statusMetas.textContent = "Salvando...";
+        try {
+            const resposta = await fetch("/api/metas-semanais", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({segundos: Number(minutos.value) * 60, questoes: Number(questoes.value)})});
+            const resultado = await resposta.json();
+            if (!resposta.ok) throw new Error(resultado.erro);
+            statusMetas.textContent = "Metas salvas.";
+            window.StudyMetrics.notificarDados();
+        } catch (erro) {
+            statusMetas.className = "erro";
+            statusMetas.textContent = erro.message || "Não foi possível salvar as metas. Tente novamente.";
+        } finally { botaoMetas.disabled = false; }
+    });
+    carregarMetas();
 });

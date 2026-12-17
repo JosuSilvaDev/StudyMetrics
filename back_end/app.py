@@ -1,15 +1,22 @@
-from flask import Flask, render_template, jsonify, request, send_file
-from datetime import datetime, timedelta, timezone
+from flask import Flask, render_template, jsonify, request
+from flask_login import current_user
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+import sqlite3
+from contextlib import closing
+from auth import instalar_auth
 import json
-import unicodedata
-from pathlib import Path
 from database import init_db, get_db
-from flask import render_template
+from catalogo_compartilhado import concursos_disponiveis, normalizar as normalizar_catalogo, questoes_publicadas
+from administracao import admin
 
 app = Flask(__name__)
+FUSO_ESTUDOS = ZoneInfo("America/Sao_Paulo")
 
 # Cria o banco e as tabelas quando o sistema inicia
 init_db()
+instalar_auth(app)
+app.register_blueprint(admin)
 
 
 # =========================================================
@@ -46,7 +53,8 @@ def pagina_caderno():
 
 @app.route("/banco-de-questoes")
 def pagina_banco_questoes():
-    return render_template("banco_de_questoes.html")
+    with closing(get_db()) as conn:
+        return render_template("banco_de_questoes.html", questoes=questoes_publicadas(conn))
 
 @app.route("/banco-de-questoes/desempenho")
 def pagina_desempenho_banco():
@@ -54,14 +62,19 @@ def pagina_desempenho_banco():
 
 @app.route("/api/banco/questoes")
 def dados_banco_questoes():
-    return send_file(Path(app.root_path) / "templates" / "_banco_questoes.json", mimetype="application/json")
+    with closing(get_db()) as conn:
+        return jsonify(questoes_publicadas(conn))
 
 @app.route("/api/banco/notificacoes", methods=["GET", "POST"])
 def notificar_erro_questao():
+    usuario_id = int(current_user.id)
     if request.method == "GET":
         conn = get_db()
         try:
-            itens = conn.execute("SELECT id, fonte, materia, questao, descricao, criado_em FROM notificacoes_questoes ORDER BY id DESC").fetchall()
+            itens = conn.execute("""
+                SELECT id, fonte, materia, questao, descricao, criado_em
+                FROM notificacoes_questoes WHERE usuario_id = ? ORDER BY id DESC
+            """, (usuario_id,)).fetchall()
             return jsonify([dict(item) for item in itens])
         finally:
             conn.close()
@@ -73,7 +86,10 @@ def notificar_erro_questao():
         return jsonify({"erro": "A descrição ou os dados da questão são muito longos."}), 400
     conn = get_db()
     try:
-        cursor = conn.execute("INSERT INTO notificacoes_questoes (fonte, materia, questao, descricao) VALUES (?, ?, ?, ?)", tuple(dados[campo].strip() for campo in campos))
+        cursor = conn.execute("""
+            INSERT INTO notificacoes_questoes (usuario_id, fonte, materia, questao, descricao)
+            VALUES (?, ?, ?, ?, ?)
+        """, (usuario_id, *(dados[campo].strip() for campo in campos)))
         conn.commit()
         return jsonify({"id": cursor.lastrowid, "mensagem": "Notificação salva no banco local."}), 201
     finally:
@@ -98,20 +114,23 @@ def pagina_perfil():
 
 @app.route("/api/perfil", methods=["GET", "PUT"])
 def api_perfil():
-    """Consulta ou substitui os dados do único perfil do aplicativo.
+    """Consulta ou substitui o perfil de estudos da conta autenticada.
 
     GET devolve campos vazios antes do primeiro cadastro; PUT valida o corpo
     e salva todos os campos juntos, inclusive a lista de motivações.
     """
     campos = ("nome", "email", "data_nascimento", "objetivo", "data_aprovacao")
+    usuario_id = int(current_user.id)
     conn = get_db()
     try:
         if request.method == "GET":
-            perfil = conn.execute("SELECT * FROM perfil WHERE id = 1").fetchone()
+            perfil = conn.execute("""
+                SELECT nome, email, data_nascimento, objetivo, data_aprovacao, motivacoes
+                FROM perfil WHERE usuario_id = ?
+            """, (usuario_id,)).fetchone()
             if perfil is None:
                 return jsonify({**{campo: "" for campo in campos}, "motivacoes": []})
             dados = dict(perfil)
-            dados.pop("id")
             dados["motivacoes"] = json.loads(dados["motivacoes"])
             return jsonify(dados)
 
@@ -137,12 +156,12 @@ def api_perfil():
             return jsonify({"erro": "Confira as motivações selecionadas."}), 400
         # O mesmo comando cria o perfil na primeira gravação e atualiza depois.
         conn.execute("""
-            INSERT INTO perfil (id, nome, email, data_nascimento, objetivo, data_aprovacao, motivacoes)
-            VALUES (1, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET nome=excluded.nome, email=excluded.email,
+            INSERT INTO perfil (usuario_id, nome, email, data_nascimento, objetivo, data_aprovacao, motivacoes)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(usuario_id) DO UPDATE SET nome=excluded.nome, email=excluded.email,
                 data_nascimento=excluded.data_nascimento, objetivo=excluded.objetivo,
                 data_aprovacao=excluded.data_aprovacao, motivacoes=excluded.motivacoes
-        """, (*valores, json.dumps(motivacoes, ensure_ascii=False)))
+        """, (usuario_id, *valores, json.dumps(motivacoes, ensure_ascii=False)))
         conn.commit()
         return jsonify({"mensagem": "Perfil salvo com sucesso."})
     finally:
@@ -153,21 +172,9 @@ def api_perfil():
 # API DE MATÉRIAS
 # =========================================================
 
-def normalizar_catalogo(valor):
-    texto = unicodedata.normalize("NFKD", " ".join(valor.split()).casefold())
-    return "".join(c for c in texto if not unicodedata.combining(c))
-
-
-def carregar_catalogo():
-    arquivo = Path(__file__).parent / "dados" / "concursos.json"
-    return json.loads(arquivo.read_text(encoding="utf-8"))["orgaos"]
-
-
 def resultados_catalogo():
-    for orgao in carregar_catalogo():
-        for edital in orgao["editais"]:
-            for cargo in edital["cargos"]:
-                yield orgao, edital, cargo
+    with closing(get_db()) as conn:
+        return list(concursos_disponiveis(conn))
 
 
 @app.get("/api/concursos")
@@ -177,12 +184,22 @@ def buscar_concursos():
         return jsonify([])
     resultados = []
     for orgao, edital, cargo in resultados_catalogo():
-        if busca in normalizar_catalogo(orgao["sigla"] + " " + orgao["nome"]):
+        if busca in normalizar_catalogo(" ".join((orgao["sigla"], orgao["nome"], cargo["nome"], edital["banca"]))):
             resultados.append({"orgao_id": orgao["id"], "sigla": orgao["sigla"],
                 "orgao": orgao["nome"], "edital_id": edital["id"], "ano": edital["ano"],
                 "numero": edital.get("numero"), "cargo_id": cargo["id"], "cargo": cargo["nome"],
                 "base": edital.get("base", ""), "url": edital["url"], "materias": cargo["materias"]})
     return jsonify(resultados)
+
+
+@app.get("/api/concursos/interesses")
+def listar_interesses_concursos():
+    with closing(get_db()) as conn:
+        interesses = conn.execute("""
+            SELECT orgao_id, edital_id, cargo_id FROM interesses_concursos
+            WHERE usuario_id = ? ORDER BY orgao_id, edital_id, cargo_id
+        """, (int(current_user.id),)).fetchall()
+    return jsonify([dict(item) for item in interesses])
 
 
 @app.post("/api/concursos/importar")
@@ -202,10 +219,17 @@ def importar_concurso():
     if any(i not in disponiveis for i in ids):
         return jsonify({"erro": "Matéria não pertence a este cargo."}), 400
 
+    usuario_id = int(current_user.id)
     conn = get_db()
     try:
         conn.execute("BEGIN IMMEDIATE")
-        existentes = conn.execute("SELECT nome, assunto FROM materias ORDER BY id").fetchall()
+        conn.execute("""
+            INSERT INTO interesses_concursos (usuario_id, orgao_id, edital_id, cargo_id)
+            VALUES (?, ?, ?, ?) ON CONFLICT(usuario_id, orgao_id, edital_id, cargo_id) DO NOTHING
+        """, (usuario_id, dados["orgao_id"], dados["edital_id"], dados["cargo_id"]))
+        existentes = conn.execute(
+            "SELECT nome, assunto FROM materias WHERE usuario_id = ? ORDER BY id", (usuario_id,)
+        ).fetchall()
         nomes = {}
         pares = set()
         for linha in existentes:
@@ -221,7 +245,10 @@ def importar_concurso():
             for assunto in materia["assuntos"]:
                 par = (chave, normalizar_catalogo(assunto))
                 if par not in pares:
-                    conn.execute("INSERT INTO materias (nome, assunto, dificuldade, prioridade) VALUES (?, ?, 'medio', 'media')", (nome, assunto))
+                    conn.execute("""
+                        INSERT INTO materias (usuario_id, nome, assunto, dificuldade, prioridade)
+                        VALUES (?, ?, ?, 'medio', 'media')
+                    """, (usuario_id, nome, assunto))
                     pares.add(par)
                     novos += 1
             assuntos_adicionados += novos
@@ -254,8 +281,9 @@ def listar_materias():
                 observacao,
                 criado_em
             FROM materias
+            WHERE usuario_id = ?
             ORDER BY nome
-        """).fetchall()
+        """, (int(current_user.id),)).fetchall()
     finally:
         conn.close()
 
@@ -291,6 +319,7 @@ def cadastrar_materia():
     try:
         cursor = conn.execute("""
             INSERT INTO materias (
+                usuario_id,
                 nome,
                 assunto,
                 material,
@@ -299,8 +328,9 @@ def cadastrar_materia():
                 prioridade,
                 observacao
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
+            int(current_user.id),
             nome,
             assunto,
             material,
@@ -354,7 +384,7 @@ def editar_materia(materia_id):
                 dificuldade = ?,
                 prioridade = ?,
                 observacao = ?
-            WHERE id = ?
+            WHERE id = ? AND usuario_id = ?
         """, (
             nome,
             assunto,
@@ -363,7 +393,8 @@ def editar_materia(materia_id):
             dificuldade,
             prioridade,
             observacao,
-            materia_id
+            materia_id,
+            int(current_user.id)
         ))
 
         conn.commit()
@@ -383,8 +414,8 @@ def excluir_materia(materia_id):
 
     try:
         cursor = conn.execute(
-            "DELETE FROM materias WHERE id = ?",
-            (materia_id,)
+            "DELETE FROM materias WHERE id = ? AND usuario_id = ?",
+            (materia_id, int(current_user.id))
         )
 
         conn.commit()
@@ -413,7 +444,9 @@ def para_inteiro(valor):
 def listar_anotacoes_calendario():
     conn = get_db()
     try:
-        anotacoes = conn.execute("SELECT data, texto FROM anotacoes_calendario").fetchall()
+        anotacoes = conn.execute(
+            "SELECT data, texto FROM anotacoes_calendario WHERE usuario_id = ?", (int(current_user.id),)
+        ).fetchall()
         return jsonify({linha["data"]: linha["texto"] for linha in anotacoes})
     finally:
         conn.close()
@@ -432,12 +465,16 @@ def salvar_anotacao_calendario(data):
     texto = dados["texto"].strip()
     if len(texto) > 2000:
         return jsonify({"erro": "A anotação deve ter no máximo 2000 caracteres."}), 400
+    usuario_id = int(current_user.id)
     conn = get_db()
     try:
         if texto:
-            conn.execute("INSERT INTO anotacoes_calendario (data, texto) VALUES (?, ?) ON CONFLICT(data) DO UPDATE SET texto = excluded.texto", (data, texto))
+            conn.execute("""
+                INSERT INTO anotacoes_calendario (usuario_id, data, texto) VALUES (?, ?, ?)
+                ON CONFLICT(usuario_id, data) DO UPDATE SET texto = excluded.texto
+            """, (usuario_id, data, texto))
         else:
-            conn.execute("DELETE FROM anotacoes_calendario WHERE data = ?", (data,))
+            conn.execute("DELETE FROM anotacoes_calendario WHERE usuario_id = ? AND data = ?", (usuario_id, data))
         conn.commit()
     finally:
         conn.close()
@@ -451,7 +488,7 @@ def api_calendario_estudos():
     mes = request.args.get("mes")
 
     if not mes:
-        mes = datetime.now().strftime("%Y-%m")
+        mes = datetime.now(FUSO_ESTUDOS).strftime("%Y-%m")
 
     try:
         data_inicio = datetime.strptime(mes, "%Y-%m").date()
@@ -494,10 +531,12 @@ def api_calendario_estudos():
                 observacao,
                 criado_em
             FROM sessoes
-            WHERE date(criado_em) >= date(?, '-1 day')
+            WHERE usuario_id = ?
+              AND date(criado_em) >= date(?, '-1 day')
               AND date(criado_em) < date(?, '+1 day')
             ORDER BY criado_em ASC
         """, (
+            int(current_user.id),
             data_inicio.isoformat(),
             proximo_mes.isoformat()
         )).fetchall()
@@ -512,6 +551,7 @@ def api_calendario_estudos():
 
 @app.route("/api/sessoes", methods=["GET"])
 def listar_sessoes():
+    usuario_id = int(current_user.id)
     pagina_texto = request.args.get("pagina")
     if pagina_texto is not None:
         try:
@@ -537,13 +577,14 @@ def listar_sessoes():
                 observacao,
                 criado_em
             FROM sessoes
+            WHERE usuario_id = ?
             ORDER BY id DESC
         """
         if pagina_texto is not None:
-            total = conn.execute("SELECT COUNT(*) FROM sessoes").fetchone()[0]
-            sessoes = conn.execute(consulta + " LIMIT 5 OFFSET ?", ((pagina - 1) * 5,)).fetchall()
+            total = conn.execute("SELECT COUNT(*) FROM sessoes WHERE usuario_id = ?", (usuario_id,)).fetchone()[0]
+            sessoes = conn.execute(consulta + " LIMIT 5 OFFSET ?", (usuario_id, (pagina - 1) * 5)).fetchall()
         else:
-            sessoes = conn.execute(consulta + " LIMIT 50").fetchall()
+            sessoes = conn.execute(consulta + " LIMIT 50", (usuario_id,)).fetchall()
     finally:
         conn.close()
 
@@ -585,6 +626,7 @@ def cadastrar_sessao():
     try:
         cursor = conn.execute("""
             INSERT INTO sessoes (
+                usuario_id,
                 materia,
                 assunto,
                 tempo_planejado,
@@ -594,8 +636,9 @@ def cadastrar_sessao():
                 acertos,
                 observacao
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
+            int(current_user.id),
             materia,
             assunto,
             tempo_planejado,
@@ -622,8 +665,8 @@ def excluir_sessao(sessao_id):
 
     try:
         cursor = conn.execute(
-            "DELETE FROM sessoes WHERE id = ?",
-            (sessao_id,)
+            "DELETE FROM sessoes WHERE id = ? AND usuario_id = ?",
+            (sessao_id, int(current_user.id))
         )
 
         conn.commit()
@@ -659,13 +702,13 @@ def api_horas_estudo():
         sessoes = conn.execute("""
             SELECT tempo_segundos, criado_em
             FROM sessoes
-            WHERE COALESCE(tempo_segundos, 0) > 0
+            WHERE usuario_id = ? AND COALESCE(tempo_segundos, 0) > 0
             ORDER BY criado_em ASC
-        """).fetchall()
+        """, (int(current_user.id),)).fetchall()
     finally:
         conn.close()
 
-    hoje = datetime.now().date()
+    hoje = datetime.now(FUSO_ESTUDOS).date()
     total_segundos = 0
     segundos_por_dia = {}
     segundos_por_mes = {}
@@ -765,8 +808,9 @@ def listar_erros():
                 para_revisar,
                 criado_em, banco_chave, tipo, alternativas, resposta_marcada, fonte
             FROM erros
+            WHERE usuario_id = ?
             ORDER BY id DESC
-        """).fetchall()
+        """, (int(current_user.id),)).fetchall()
     finally:
         conn.close()
 
@@ -825,6 +869,7 @@ def cadastrar_erro():
     try:
         cursor = conn.execute("""
             INSERT INTO erros (
+                usuario_id,
                 questao,
                 materia,
                 assunto,
@@ -835,8 +880,9 @@ def cadastrar_erro():
                 tipo,
                 alternativas
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
+            int(current_user.id),
             questao,
             materia,
             assunto,
@@ -865,18 +911,6 @@ def cadastrar_erro():
 # API DE REVISÕES
 # =========================================================
 
-# Questão pendente = marcada para revisar e que não foi acertada
-# na última vez em que apareceu em uma revisão.
-SQL_PENDENTES = """
-    FROM erros e
-    WHERE e.para_revisar = 1
-    AND COALESCE((
-        SELECT acertou FROM revisoes_itens
-        WHERE erro_id = e.id
-        ORDER BY id DESC
-        LIMIT 1
-    ), 0) = 0
-"""
 # R1 = 1 dia, R2 = 7 dias, R3 = 30 dias
 INTERVALOS_REVISAO = [1, 7, 30]
 PESO_PRIORIDADE = {"alta": 3, "media": 2, "baixa": 1}
@@ -885,7 +919,7 @@ PESO_PRIORIDADE = {"alta": 3, "media": 2, "baixa": 1}
 def data_local(texto):
     """Converte a data do banco (UTC) para a data local."""
     momento = datetime.strptime(texto, "%Y-%m-%d %H:%M:%S")
-    return momento.replace(tzinfo=timezone.utc).astimezone().date()
+    return momento.replace(tzinfo=timezone.utc).astimezone(FUSO_ESTUDOS).date()
 
 
 @app.route("/api/banco/caderno", methods=["POST"])
@@ -905,208 +939,129 @@ def salvar_questao_banco():
     elif tipo != "ce" or correta not in ("Certo", "Errado"):
         return jsonify({"erro": "Tipo ou gabarito invalido."}), 400
     chave = json.dumps([dados[c].strip() for c in ("fonte", "materia", "questao")], ensure_ascii=False, separators=(',', ':'))
+    usuario_id = int(current_user.id)
     conn = get_db()
     try:
         conn.execute("""INSERT INTO erros
-            (banco_chave, questao, materia, assunto, motivo, resposta_correta, observacao,
+            (usuario_id, banco_chave, questao, materia, assunto, motivo, resposta_correta, observacao,
              para_revisar, tipo, alternativas, resposta_marcada, fonte)
-            VALUES (?, ?, ?, ?, 'banco_questoes', ?, ?, 1, ?, ?, ?, ?)
-            ON CONFLICT(banco_chave) DO UPDATE SET
+            VALUES (?, ?, ?, ?, ?, 'banco_questoes', ?, ?, 1, ?, ?, ?, ?)
+            ON CONFLICT(usuario_id, banco_chave) DO UPDATE SET
                 resposta_marcada = COALESCE(excluded.resposta_marcada, erros.resposta_marcada)""",
-            (chave, dados["questao"].strip(), dados["materia"].strip(),
+            (usuario_id, chave, dados["questao"].strip(), dados["materia"].strip(),
              str(dados.get("assunto") or dados["fonte"]).strip(), correta,
              str(dados.get("observacao") or ""), tipo,
              json.dumps(alternativas, ensure_ascii=False), dados.get("resposta_marcada"), dados["fonte"].strip()))
-        registro = conn.execute("SELECT id FROM erros WHERE banco_chave = ?", (chave,)).fetchone()
+        registro = conn.execute(
+            "SELECT id FROM erros WHERE usuario_id = ? AND banco_chave = ?", (usuario_id, chave)
+        ).fetchone()
         conn.commit()
         return jsonify({"id": registro["id"], "chave": chave})
     finally:
         conn.close()
 
 
+def chave_materia(valor):
+    """Identificador estável para grafias equivalentes de uma matéria."""
+    chave = " ".join(normalizar_catalogo(valor).split())
+    return "portugues" if chave in ("portugues", "lingua portuguesa") else chave
+
+
+def nome_materia(valor):
+    return "Português" if chave_materia(valor) == "portugues" else valor.strip()
+
+
+def carregar_pendencias():
+    """Reconstrói o ciclo de cada questão a partir do histórico individual."""
+    usuario_id = int(current_user.id)
+    with closing(get_db()) as conn:
+        erros = conn.execute("""
+            SELECT id, questao, materia, assunto, motivo, resposta_correta, observacao,
+                   para_revisar, criado_em, banco_chave, tipo, alternativas, resposta_marcada,
+                   fonte, ultima_falha_banco, reinicio_item_id
+            FROM erros WHERE usuario_id = ? AND para_revisar = 1
+        """, (usuario_id,)).fetchall()
+        itens = conn.execute("""
+            SELECT erro_id, acertou, criado_em, id FROM revisoes_itens
+            WHERE usuario_id = ? ORDER BY criado_em, id
+        """, (usuario_id,)).fetchall()
+        prioridades = conn.execute(
+            "SELECT nome, prioridade FROM materias WHERE usuario_id = ?", (usuario_id,)
+        ).fetchall()
+    por_erro = {}
+    for item in itens:
+        por_erro.setdefault(item["erro_id"], []).append(item)
+    por_materia = {}
+    for prioridade in prioridades:
+        chave = chave_materia(prioridade["nome"])
+        nivel = prioridade["prioridade"] or "media"
+        anterior = por_materia.get(chave, "baixa")
+        if PESO_PRIORIDADE.get(nivel, 0) > PESO_PRIORIDADE.get(anterior, 0):
+            por_materia[chave] = nivel
+    hoje = datetime.now(FUSO_ESTUDOS).date()
+    pendencias = []
+    for erro in erros:
+        reinicio = erro["ultima_falha_banco"]
+        historico = [item for item in por_erro.get(erro["id"], []) if item["id"] > erro["reinicio_item_id"]]
+        acertos_seguidos = 0
+        for item in historico:
+            acertos_seguidos = min(3, acertos_seguidos + 1) if item["acertou"] else 0
+        if acertos_seguidos >= 3:
+            continue
+        etapa = acertos_seguidos + 1
+        ultima = historico[-1]["criado_em"] if historico else None
+        base = ultima or reinicio or erro["criado_em"]
+        vence = data_local(base) + timedelta(days=INTERVALOS_REVISAO[etapa - 1])
+        d = dict(erro)
+        d.update(materia_id=chave_materia(erro["materia"]), etapa=etapa,
+                 intervalo=INTERVALOS_REVISAO[etapa - 1], vence=vence.isoformat(),
+                 dias=(vence-hoje).days, ultima=ultima, respondidas=len(historico),
+                 acertos=sum(i["acertou"] for i in historico),
+                 prioridade=por_materia.get(chave_materia(erro["materia"]), "media"))
+        pendencias.append(d)
+    return pendencias
+
+
 @app.route("/api/revisoes/resumo", methods=["GET"])
 def resumo_revisoes():
-    """Calcula grupos pendentes e datas de revisão a partir dos erros registrados.
-
-    A última resposta de cada questão determina se ela continua pendente; o
-    histórico do grupo determina a etapa e o intervalo da próxima revisão.
-    """
-    conn = get_db()
-
-    try:
-        marcados = conn.execute("""
-            SELECT
-                e.id,
-                e.materia,
-                e.assunto,
-                e.criado_em,
-                (SELECT acertou FROM revisoes_itens
-                 WHERE erro_id = e.id
-                 ORDER BY id DESC LIMIT 1) AS ultimo,
-                (SELECT COUNT(*) FROM revisoes_itens
-                 WHERE erro_id = e.id) AS respondidas,
-                (SELECT COALESCE(SUM(acertou), 0) FROM revisoes_itens
-                 WHERE erro_id = e.id) AS acertos
-            FROM erros e
-            WHERE e.para_revisar = 1
-        """).fetchall()
-
-        rodadas = conn.execute("""
-            SELECT materia, assunto, COUNT(*) AS total, MAX(criado_em) AS ultima
-            FROM revisoes
-            GROUP BY materia, assunto
-        """).fetchall()
-
-        prioridades = conn.execute(
-            "SELECT nome, assunto, prioridade FROM materias"
-        ).fetchall()
-
-        concluidas = conn.execute(
-            "SELECT COUNT(*) AS total FROM revisoes"
-        ).fetchone()
-    finally:
-        conn.close()
-
-    rodada_por_grupo = {(r["materia"], r["assunto"]): r for r in rodadas}
-
-    # Prioridade da matéria cadastrada (por assunto ou, se não houver, da matéria)
-    prioridade_assunto = {}
-    prioridade_materia = {}
-
-    for p in prioridades:
-        nivel = p["prioridade"] or "media"
-        prioridade_assunto[(p["nome"], p["assunto"])] = nivel
-
-        atual = prioridade_materia.get(p["nome"])
-
-        if atual is None or PESO_PRIORIDADE.get(nivel, 0) > PESO_PRIORIDADE.get(atual, 0):
-            prioridade_materia[p["nome"]] = nivel
-
-    # Agrupa as questões pendentes por matéria + assunto
+    pendencias = carregar_pendencias()
     grupos = {}
-
-    for m in marcados:
-        pendente = m["ultimo"] is None or m["ultimo"] == 0
-        chave = (m["materia"], m["assunto"])
-
-        grupo = grupos.setdefault(chave, {
-            "materia": m["materia"],
-            "assunto": m["assunto"],
-            "pendentes": 0,
-            "respondidas": 0,
-            "acertos": 0,
-            "ultimo_erro": None
-        })
-
-        grupo["respondidas"] += m["respondidas"]
-        grupo["acertos"] += m["acertos"]
-
-        if pendente:
-            grupo["pendentes"] += 1
-            dia_erro = data_local(m["criado_em"])
-
-            if grupo["ultimo_erro"] is None or dia_erro > grupo["ultimo_erro"]:
-                grupo["ultimo_erro"] = dia_erro
-
-    hoje = datetime.now().date()
-    lista = []
-    para_hoje = 0
-    atrasadas = 0
-    esta_semana = 0
-
-    for chave, g in grupos.items():
-        if g["pendentes"] == 0:
-            continue
-
-        rodada = rodada_por_grupo.get(chave)
-        feitas = rodada["total"] if rodada else 0
-
-        etapa = min(feitas + 1, len(INTERVALOS_REVISAO))
-        intervalo = INTERVALOS_REVISAO[etapa - 1]
-
-        if rodada:
-            base = data_local(rodada["ultima"])
-            ultima = rodada["ultima"]
-        else:
-            base = g["ultimo_erro"]
-            ultima = None
-
-        vence = base + timedelta(days=intervalo)
-        dias = (vence - hoje).days
-
-        if dias < 0:
-            atrasadas += 1
-        elif dias == 0:
-            para_hoje += 1
-
-        if 0 <= dias <= 7:
-            esta_semana += 1
-
-        prioridade = (
-            prioridade_assunto.get(chave)
-            or prioridade_materia.get(g["materia"])
-            or "media"
-        )
-
-        lista.append({
-            "materia": g["materia"],
-            "assunto": g["assunto"],
-            "pendentes": g["pendentes"],
-            "respondidas": g["respondidas"],
-            "acertos": g["acertos"],
-            "etapa": etapa,
-            "intervalo": intervalo,
-            "vence": vence.isoformat(),
-            "dias": dias,
-            "prioridade": prioridade,
-            "ultima": ultima
-        })
-
-    lista.sort(key=lambda g: (g["dias"], g["materia"], g["assunto"]))
-
-    return jsonify({
-        "para_hoje": para_hoje,
-        "atrasadas": atrasadas,
-        "esta_semana": esta_semana,
-        "concluidas": concluidas["total"],
-        "grupos": lista
-    })
+    for q in pendencias:
+        chave = q["materia_id"]
+        g = grupos.setdefault(chave, {"materia": nome_materia(q["materia"]), "materia_id": chave,
+            "assunto": "", "pendentes": 0, "questoes": [], "respondidas": 0, "acertos": 0,
+            "prioridade": q["prioridade"], "para_hoje": 0, "atrasadas": 0})
+        g["pendentes"] += 1
+        g["respondidas"] += q["respondidas"]
+        g["acertos"] += q["acertos"]
+        g["para_hoje"] += int(q["dias"] == 0)
+        g["atrasadas"] += int(q["dias"] < 0)
+        g["questoes"].append({"id": q["id"], "enunciado": q["questao"], "assunto": q["assunto"], "etapa": q["etapa"], "vence": q["vence"], "dias": q["dias"]})
+        if "dias" not in g or q["dias"] < g["dias"]:
+            for campo in ("dias", "vence", "etapa", "intervalo", "ultima"):
+                g[campo] = q[campo]
+    lista = sorted(grupos.values(), key=lambda g: (g["dias"], g["materia"]))
+    with closing(get_db()) as conn:
+        concluidas = conn.execute(
+            "SELECT COUNT(*) FROM revisoes WHERE usuario_id = ?", (int(current_user.id),)
+        ).fetchone()[0]
+    return jsonify(para_hoje=sum(q["dias"] == 0 for q in pendencias),
+                   atrasadas=sum(q["dias"] < 0 for q in pendencias),
+                   esta_semana=sum(0 <= q["dias"] <= 7 for q in pendencias),
+                   concluidas=concluidas, grupos=lista)
 
 
 @app.route("/api/revisoes/questoes", methods=["GET"])
 def questoes_para_revisar():
-    materia = request.args.get("materia", "").strip()
+    import random
+    materia = request.args.get("materia_id", request.args.get("materia", "")).strip()
     assunto = request.args.get("assunto", "").strip()
-    limite = min(para_inteiro(request.args.get("limite")) or 10, 100)
-
-    filtros = ""
-    parametros = []
-
-    if materia:
-        filtros += " AND e.materia = ?"
-        parametros.append(materia)
-
-    if assunto:
-        filtros += " AND e.assunto = ?"
-        parametros.append(assunto)
-
-    parametros.append(limite)
-
-    conn = get_db()
-
-    try:
-        questoes = conn.execute(
-            """SELECT e.id, e.materia, e.assunto, e.questao, e.motivo,
-                      e.resposta_correta, e.observacao, e.tipo, e.alternativas, e.resposta_marcada"""
-            + SQL_PENDENTES
-            + filtros
-            + " ORDER BY RANDOM() LIMIT ?",
-            parametros
-        ).fetchall()
-    finally:
-        conn.close()
-
-    return jsonify([dict(q) for q in questoes])
+    limite = min(max(para_inteiro(request.args.get("limite")) or 10, 1), 100)
+    questoes = [q for q in carregar_pendencias() if (not materia or q["materia_id"] == chave_materia(materia))
+                and (not assunto or q["assunto"] == assunto)]
+    random.shuffle(questoes)
+    questoes.sort(key=lambda q: (0 if q["dias"] < 0 else 1 if q["dias"] == 0 else 2, q["dias"] if q["dias"] > 0 else 0))
+    return jsonify(questoes[:limite])
 
 
 @app.route("/api/revisoes", methods=["POST"])
@@ -1114,9 +1069,11 @@ def registrar_revisao():
     """Salva uma revisão e os resultados individuais das questões respondidas."""
     dados = request.get_json(silent=True)
 
-    if not dados:
+    if not isinstance(dados, dict) or not dados:
         return jsonify({"erro": "Nenhum dado foi enviado."}), 400
 
+    if any(not isinstance(dados.get(campo, ""), str) for campo in ("materia", "assunto", "modo")):
+        return jsonify({"erro": "Confira os dados da revisão."}), 400
     materia = (dados.get("materia") or "").strip()
     assunto = (dados.get("assunto") or "").strip()
     modo = (dados.get("modo") or "").strip()
@@ -1125,42 +1082,41 @@ def registrar_revisao():
     if not isinstance(itens, list) or len(itens) == 0:
         return jsonify({"erro": "Nenhuma questão foi respondida."}), 400
 
+    usuario_id = int(current_user.id)
     conn = get_db()
-
     try:
         ids_validos = {
-            linha["id"] for linha in conn.execute("SELECT id FROM erros")
+            linha["id"] for linha in conn.execute("SELECT id FROM erros WHERE usuario_id = ?", (usuario_id,))
         }
 
         validos = []
+        vistos = set()
 
         for item in itens:
-            if not isinstance(item, dict):
-                continue
-
-            erro_id = para_inteiro(item.get("erro_id"))
-
-            if erro_id in ids_validos:
+            if not isinstance(item, dict) or type(item.get("erro_id")) not in (int, str):
+                return jsonify({"erro": "Questão inválida."}), 400
+            erro_id = para_inteiro(item["erro_id"])
+            if erro_id not in ids_validos:
+                return jsonify({"erro": "Questão inválida."}), 400
+            if erro_id not in vistos:
                 validos.append((erro_id, 1 if item.get("acertou") else 0))
-
-        if not validos:
-            return jsonify({"erro": "Nenhuma questão válida."}), 400
+                vistos.add(erro_id)
 
         total = len(validos)
         acertos = sum(v[1] for v in validos)
 
         cursor = conn.execute("""
             INSERT INTO revisoes (
-                materia, assunto, modo, total_questoes, acertos, erros
+                usuario_id, materia, assunto, modo, total_questoes, acertos, erros
             )
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (materia or "Todas", assunto, modo, total, acertos, total - acertos))
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (usuario_id, materia or "Todas", assunto, modo, total, acertos, total - acertos))
 
         revisao_id = cursor.lastrowid
 
         conn.executemany(
-            "INSERT INTO revisoes_itens (revisao_id, erro_id, acertou) VALUES (?, ?, ?)",
-            [(revisao_id, erro_id, acertou) for erro_id, acertou in validos]
+            "INSERT INTO revisoes_itens (usuario_id, revisao_id, erro_id, acertou) VALUES (?, ?, ?, ?)",
+            [(usuario_id, revisao_id, erro_id, acertou) for erro_id, acertou in validos]
         )
 
         conn.commit()
@@ -1190,13 +1146,139 @@ def porcentagem(acertos, total):
     return round(acertos * 100 / total)
 
 
+@app.route("/api/banco/respostas", methods=["POST"])
+def registrar_resposta_banco():
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict) or any(
+        not isinstance(dados.get(k), str) or not dados[k].strip() or len(dados[k]) > limite
+        for k, limite in (("id", 100), ("questao_chave", 10000), ("resposta", 100))
+    ):
+        return jsonify(erro="Resposta inválida."), 400
+    try:
+        momento = datetime.fromisoformat(dados["criado_em"].replace("Z", "+00:00"))
+        if momento.tzinfo is None or momento > datetime.now(timezone.utc) + timedelta(minutes=5):
+            raise ValueError()
+        criado_em = momento.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return jsonify(erro="Data da resposta inválida."), 400
+    questao = dados.get("questao")
+    chave_banco = None
+    incorreta = False
+    if questao is not None:
+        campos = ("fonte", "materia", "questao", "resposta_correta")
+        if not isinstance(questao, dict) or any(not isinstance(questao.get(c), str) or not questao[c].strip() for c in campos):
+            return jsonify(erro="Dados da questão inválidos."), 400
+        tipo = questao.get("tipo", "ce")
+        correta = questao["resposta_correta"].strip()
+        alternativas = questao.get("alternativas") or {}
+        if tipo == "mc":
+            if not gabarito_multipla_escolha_valido(alternativas, correta) or dados["resposta"] not in alternativas:
+                return jsonify(erro="Alternativas ou resposta inválidas."), 400
+        elif tipo != "ce" or correta not in ("Certo", "Errado") or dados["resposta"] not in ("Certo", "Errado"):
+            return jsonify(erro="Tipo ou resposta inválidos."), 400
+        try:
+            if json.loads(dados["questao_chave"]) != [questao[c] for c in ("fonte", "materia", "questao")]:
+                raise ValueError()
+        except (ValueError, TypeError):
+            return jsonify(erro="Identificação da questão inválida."), 400
+        chave_banco = json.dumps([questao[c].strip() for c in ("fonte", "materia", "questao")], ensure_ascii=False, separators=(',', ':'))
+        incorreta = dados["resposta"] != correta
+    try:
+        with closing(get_db()) as conn, conn:
+            usuario_id = int(current_user.id)
+            anterior = conn.execute("SELECT questao_chave, resposta FROM respostas_banco WHERE usuario_id = ? AND id = ?", (usuario_id, dados["id"])).fetchone()
+            if anterior:
+                if anterior["questao_chave"] != dados["questao_chave"] or anterior["resposta"] != dados["resposta"]:
+                    return jsonify(erro="Identificador já utilizado."), 409
+                existente = conn.execute("SELECT banco_chave FROM erros WHERE usuario_id = ? AND banco_chave = ?", (usuario_id, chave_banco)).fetchone() if chave_banco else None
+                return jsonify(salvo=True, erro_chave=existente["banco_chave"] if existente else None), 200
+            conn.execute("INSERT INTO respostas_banco (usuario_id, id, questao_chave, resposta, criado_em) VALUES (?, ?, ?, ?, ?)",
+                         (usuario_id, dados["id"], dados["questao_chave"], dados["resposta"], criado_em))
+            if incorreta:
+                conn.execute("""INSERT INTO erros
+                    (usuario_id, banco_chave, questao, materia, assunto, motivo, resposta_correta, observacao,
+                     para_revisar, tipo, alternativas, resposta_marcada, fonte, criado_em, ultima_falha_banco)
+                    VALUES (?, ?, ?, ?, ?, 'banco_questoes', ?, ?, 1, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(usuario_id, banco_chave) DO UPDATE SET
+                        resposta_marcada=excluded.resposta_marcada, para_revisar=1,
+                        ultima_falha_banco=excluded.ultima_falha_banco,
+                        reinicio_item_id=COALESCE((SELECT MAX(id) FROM revisoes_itens WHERE usuario_id=erros.usuario_id AND erro_id=erros.id), 0)
+                    WHERE excluded.ultima_falha_banco >= COALESCE(erros.ultima_falha_banco, erros.criado_em)
+                      AND excluded.ultima_falha_banco >= COALESCE((SELECT MAX(criado_em) FROM revisoes_itens WHERE usuario_id=erros.usuario_id AND erro_id=erros.id), erros.criado_em)
+                    """, (usuario_id, chave_banco, questao["questao"].strip(), questao["materia"].strip(),
+                          str(questao.get("assunto") or questao["fonte"]).strip(), correta,
+                          str(questao.get("observacao") or ""), tipo, json.dumps(alternativas, ensure_ascii=False),
+                          dados["resposta"], questao["fonte"].strip(), criado_em, criado_em))
+        return jsonify(salvo=True, erro_chave=chave_banco if incorreta else None), 201
+    except sqlite3.Error:
+        app.logger.exception("Erro ao registrar resposta")
+        return jsonify(erro="Não foi possível registrar a resposta."), 500
+
+
+@app.route("/api/metas-semanais", methods=["GET", "PUT"])
+def metas_semanais():
+    hoje = datetime.now(FUSO_ESTUDOS).date()
+    atual = hoje - timedelta(days=hoje.weekday())
+    if request.method == "PUT":
+        dados = request.get_json(silent=True)
+        if not isinstance(dados, dict) or any(type(dados.get(k)) is not int or not 1 <= dados[k] <= limite
+                for k, limite in (("segundos", 86400), ("questoes", 10000))):
+            return jsonify(erro="Informe tempo entre 1 e 86400 segundos e 1 a 10000 questões."), 400
+        try:
+            with closing(get_db()) as conn, conn:
+                conn.execute("INSERT INTO metas_semanais (usuario_id, inicio, segundos, questoes) VALUES (?, ?, ?, ?) ON CONFLICT(usuario_id, inicio) DO UPDATE SET segundos=excluded.segundos, questoes=excluded.questoes",
+                             (int(current_user.id), atual.isoformat(), dados["segundos"], dados["questoes"]))
+            return jsonify(salvo=True)
+        except sqlite3.Error:
+            app.logger.exception("Erro ao salvar metas")
+            return jsonify(erro="Não foi possível salvar as metas."), 500
+    try:
+        inicio = date.fromisoformat(request.args.get("inicio", atual.isoformat()))
+        if inicio.weekday() != 0 or inicio > atual:
+            raise ValueError()
+    except (ValueError, TypeError):
+        return jsonify(erro="Informe uma segunda-feira válida que não esteja no futuro."), 400
+    try:
+        with closing(get_db()) as conn:
+            usuario_id = int(current_user.id)
+            meta = conn.execute("SELECT segundos, questoes FROM metas_semanais WHERE usuario_id = ? AND inicio <= ? ORDER BY inicio DESC LIMIT 1", (usuario_id, inicio.isoformat())).fetchone()
+            sessoes = conn.execute("SELECT tempo_segundos, questoes_realizadas, criado_em FROM sessoes WHERE usuario_id = ?", (usuario_id,)).fetchall()
+            respostas = conn.execute("SELECT criado_em FROM respostas_banco WHERE usuario_id = ?", (usuario_id,)).fetchall()
+        segundos_meta, questoes_meta = (meta["segundos"], meta["questoes"]) if meta else (10800, 50)
+        dias = [{"data": (inicio + timedelta(days=i)).isoformat(), "segundos": 0, "questoes": 0} for i in range(7)]
+        por_data = {d["data"]: d for d in dias}
+        for sessao in sessoes:
+            dia = por_data.get(data_local(sessao["criado_em"]).isoformat())
+            if dia:
+                dia["segundos"] += sessao["tempo_segundos"] or 0
+                dia["questoes"] += sessao["questoes_realizadas"] or 0
+        for resposta in respostas:
+            dia = por_data.get(data_local(resposta["criado_em"]).isoformat())
+            if dia:
+                dia["questoes"] += 1
+        for dia in dias:
+            dia["concluido"] = dia["segundos"] >= segundos_meta and dia["questoes"] >= questoes_meta
+            dia["hoje"] = dia["data"] == hoje.isoformat()
+            dia["estado"] = ("futuro" if dia["data"] > hoje.isoformat() else
+                             "concluido" if dia["concluido"] else
+                             "em_andamento" if dia["hoje"] else "nao_concluido")
+        return jsonify(inicio=inicio.isoformat(), fim=dias[-1]["data"], atual=atual.isoformat(),
+                       meta_segundos=segundos_meta, meta_questoes=questoes_meta, dias=dias,
+                       concluidos=sum(d["concluido"] for d in dias),
+                       total_segundos=sum(d["segundos"] for d in dias), total_questoes=sum(d["questoes"] for d in dias))
+    except sqlite3.Error:
+        app.logger.exception("Erro ao carregar metas")
+        return jsonify(erro="Não foi possível carregar as metas."), 500
+
+
 @app.route("/api/dashboard", methods=["GET"])
 def dados_dashboard():
     """Reúne sessões, erros, revisões e perfil para os cartões do dashboard.
 
-    A semana começa no domingo. Os gráficos usam os últimos 30 dias locais,
+    A semana começa na segunda-feira. Os gráficos usam os últimos 30 dias locais,
     enquanto o aproveitamento geral considera todas as sessões registradas.
     """
+    usuario_id = int(current_user.id)
     conn = get_db()
 
     try:
@@ -1204,32 +1286,35 @@ def dados_dashboard():
             SELECT materia, assunto, tempo_segundos,
                    questoes_realizadas, acertos, criado_em
             FROM sessoes
-        """).fetchall()
+            WHERE usuario_id = ?
+        """, (usuario_id,)).fetchall()
 
+        respostas_banco = conn.execute("SELECT criado_em FROM respostas_banco WHERE usuario_id = ?", (usuario_id,)).fetchall()
         erros = conn.execute("""
             SELECT materia, assunto, motivo, criado_em
             FROM erros
-        """).fetchall()
+            WHERE usuario_id = ?
+        """, (usuario_id,)).fetchall()
 
         revisoes = conn.execute("""
             SELECT materia, assunto, total_questoes, acertos, criado_em
             FROM revisoes
+            WHERE usuario_id = ?
             ORDER BY id DESC
             LIMIT 6
-        """).fetchall()
+        """, (usuario_id,)).fetchall()
         nomes_materias = conn.execute(
-            "SELECT DISTINCT nome FROM materias"
+            "SELECT DISTINCT nome FROM materias WHERE usuario_id = ?", (usuario_id,)
         ).fetchall()
         perfil = conn.execute(
-            "SELECT nome, objetivo, data_aprovacao FROM perfil WHERE id = 1"
+            "SELECT nome, objetivo, data_aprovacao FROM perfil WHERE usuario_id = ?", (usuario_id,)
         ).fetchone()
     finally:
         conn.close()
 
-    hoje = datetime.now().date()
+    hoje = datetime.now(FUSO_ESTUDOS).date()
 
-    # A semana começa no domingo (igual ao calendário do sistema)
-    inicio_semana = hoje - timedelta(days=(hoje.weekday() + 1) % 7)
+    inicio_semana = hoje - timedelta(days=hoje.weekday())
 
     segundos_por_dia = {}
     questoes_por_dia = {}
@@ -1275,6 +1360,12 @@ def dados_dashboard():
         do_assunto = grupo_assunto(s["materia"], s["assunto"])
         do_assunto["questoes"] += s["questoes_realizadas"]
         do_assunto["acertos"] += s["acertos"]
+
+    questoes_banco_por_dia = {}
+    for resposta in respostas_banco:
+        dia = data_local(resposta["criado_em"])
+        questoes_banco_por_dia[dia] = questoes_banco_por_dia.get(dia, 0) + 1
+    questoes_semana += sum(n for dia, n in questoes_banco_por_dia.items() if inicio_semana <= dia <= hoje)
 
     for e in erros:
         grupo_assunto(e["materia"], e["assunto"])["erros"] += 1
@@ -1369,7 +1460,13 @@ def dados_dashboard():
 
     # Próximas revisões: usa o mesmo cálculo da página de Revisões
     resumo = resumo_revisoes().get_json()
-    proximas_revisoes = resumo["grupos"]
+    # A agenda mostra as datas individuais, mesmo quando a revisão é agrupada por matéria.
+    proximas_revisoes = [
+        {"materia": grupo["materia"], "assunto": questao.get("assunto", ""),
+         "etapa": questao["etapa"], "vence": questao["vence"],
+         "dias": questao["dias"], "pendentes": 1}
+        for grupo in resumo["grupos"] for questao in grupo["questoes"]
+    ]
 
     # Compara a semana atual com os mesmos dias da semana anterior; assim, por
     # exemplo, uma terça-feira não é comparada a uma semana anterior inteira.
@@ -1395,10 +1492,10 @@ def dados_dashboard():
         "total_erros": len(erros),
         "perfil": dict(perfil) if perfil else {"nome": "", "objetivo": "", "data_aprovacao": ""},
         "hoje_tempo": segundos_por_dia.get(hoje, 0),
-        "hoje_questoes": questoes_por_dia.get(hoje, 0),
+        "hoje_questoes": questoes_por_dia.get(hoje, 0) + questoes_banco_por_dia.get(hoje, 0),
         "sequencia": sequencia,
         "tempo_semana_anterior": soma_periodo(segundos_por_dia, inicio_anterior, fim_anterior),
-        "questoes_semana_anterior": soma_periodo(questoes_por_dia, inicio_anterior, fim_anterior),
+        "questoes_semana_anterior": soma_periodo(questoes_por_dia, inicio_anterior, fim_anterior) + soma_periodo(questoes_banco_por_dia, inicio_anterior, fim_anterior),
         "questoes_semana_atual": soma_periodo(questoes_por_dia, inicio_semana, hoje),
         "acertos_semana_atual": soma_periodo(acertos_por_dia, inicio_semana, hoje),
         "questoes_semana_anterior_total": soma_periodo(questoes_por_dia, inicio_anterior, fim_anterior),
@@ -1413,4 +1510,4 @@ def dados_dashboard():
     })    
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
